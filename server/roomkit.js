@@ -67,6 +67,7 @@ function makeKit(opts) {
         if (p) {
           if (p.ws && p.ws !== ws) try { p.ws.close(); } catch {}
           p.ws = ws; p.connected = true; p.name = name;
+          if (!r.hostId || !r.players.some((x) => x.id === r.hostId && !x.bot && x.connected)) r.hostId = p.id; // rejoining player takes over an empty host seat
         } else if ((r.status === 'lobby' || opts.joinMidGame) && r.players.length < maxPlayers) {
           const avatar = typeof msg.avatar === 'string' && hub.avatars.includes(msg.avatar) && !r.players.some((x) => x.avatar === msg.avatar) ? msg.avatar : hub.avatars.find((a) => !r.players.some((x) => x.avatar === a));
           p = { id: pid, name, avatar, color: freeColor(r), bot: false, connected: true, ws, score: 0, ...(newPlayer ? newPlayer(r) : {}) };

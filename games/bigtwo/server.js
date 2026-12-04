@@ -309,6 +309,7 @@ function handleConnection(ws) {
         if (p) {
           if (p.ws && p.ws !== ws) try { p.ws.close(); } catch {}
           p.ws = ws; p.connected = true; p.name = name;
+          if (!r.hostId || !r.players.some((x) => x.id === r.hostId && !x.bot && x.connected)) r.hostId = p.id; // rejoining player takes over an empty host seat
         } else if (r.status === 'lobby' && r.players.length < B.MAX_SEATS) {
           const used = new Set(r.players.map((x) => x.color));
           const avatar = typeof msg.avatar === 'string' && hub.avatars.includes(msg.avatar) && !r.players.some((x) => x.avatar === msg.avatar) ? msg.avatar : ['🐠', '🐙', '🐬', '🦭'][r.players.length];

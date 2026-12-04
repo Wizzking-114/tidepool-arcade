@@ -17,6 +17,7 @@ Open http://localhost:3300. Pick a name and avatar once, then create a room or t
 |---|---|---|
 | 🐚 Wordreef: word tiles, Versus + Boss Raid | 1–8 | `games/wordreef/` |
 | 🃏 Big Two: bombs, twists, missions, bots | 2–4 | `games/bigtwo/` |
+| 🦈 Who's the Shark?: social deduction with sharks, Diver, Medic and Pufferfish, plus day votes | 4–12 | `games/shark/` |
 | 🎨 Doodle Reef: draw & guess, timed hints, custom words, no-spoiler chat | 2–12 | `games/doodle/` |
 | 💦 Splash!: colour-matching shedding card game (UNO-style, original cards), bots | 2–6 | `games/splash/` |
 | 💎 Coral Drop: falling-gem puzzle (pop 4+, chains, sand attacks), solo or versus | 1–6 | `games/coraldrop/` |
@@ -53,7 +54,7 @@ Splash! and Coral Drop are original games in the same style as UNO and Tetris. T
   - an optional `shared/rules.js`, served at `/games/<id>/rules.js`
 - The hub stores the player's profile in the browser (`arcade.name`, `arcade.avatar`). Games read it, so nobody has to type their name twice.
 - `server/roomkit.js` handles the room plumbing every game shares: join and rejoin, host, spectators, bots, broadcast and cleanup. `public/kit.js` does the same in the browser: identity, connecting, toasts, sounds and confetti. Splash!, Coral Drop and Reef Bingo are built on both.
-- Test switches: `BINGO_FAST=1`, `SPLASH_FAST=1` and `DOODLE_FAST=1` speed up the caller and the bots.
+- Test switches: `BINGO_FAST=1`, `SPLASH_FAST=1` and `DOODLE_FAST=1` and `SHARK_FAST=1` speed up the caller and the bots.
 - To add a game, make its folder, add it to `catalog.js` with `ready: true`, and restart.
 
 The original standalone Wordreef in `../word-game/` is unchanged and still works on its own.

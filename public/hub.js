@@ -67,6 +67,15 @@
         <g class="float-a">${card(-30, '3', '♦', true)}${card(-15, 'K', '♥', true)}${card(0, 'A', '♣', false)}${card(15, '2', '♥', true)}${card(30, '2', '♠', false)}</g>
       </svg>`;
     },
+    shark: () => `<svg viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice">
+        <circle cx="262" cy="34" r="18" fill="#e8eeff"/><circle cx="270" cy="30" r="16" fill="#0a1a33"/>
+        <path d="M0 120 Q40 108 80 120 T160 120 T240 120 T320 120 V170 H0Z" fill="#0d2f55"/>
+        <g class="float-a"><path d="M138 120 L160 70 L176 120 Z" fill="#8a96a8" stroke="#3a4658" stroke-width="3"/></g>
+        <g font-size="30">
+          <text x="34" y="80" class="float-b">🐠</text><text x="78" y="62">🐙</text><text x="206" y="66" class="float-b">🐢</text><text x="246" y="96">🦀</text>
+        </g>
+        <g font-family="Fredoka" font-weight="700" font-size="22" fill="#ff4d5e"><text x="92" y="100" class="float-a">?</text><text x="214" y="112" class="float-b">?</text></g>
+      </svg>`,
     doodle: () => `<svg viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice">
         <rect x="70" y="18" width="180" height="134" rx="12" fill="#fffdf6" transform="rotate(-3 160 85)"/>
         <g transform="rotate(-3 160 85)" fill="none" stroke-linecap="round" stroke-linejoin="round">
