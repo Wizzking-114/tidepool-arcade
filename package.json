@@ -1,0 +1,21 @@
+{
+  "name": "tidepool-arcade",
+  "version": "1.0.0",
+  "description": "Tidepool Arcade - multiplayer browser game hub",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "word-list": "^2.0.0",
+    "ws": "^8.23.1"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true
+}

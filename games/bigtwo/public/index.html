@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Big Two · Tidepool Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🃏</text></svg>" />
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+
+  <!-- fallback landing (only if no arcade profile) -->
+  <section id="landing" class="landing hidden">
+    <div class="panel land-card">
+      <div class="brand big">🃏 BIG <b>TWO</b></div>
+      <label class="field"><span>Your name</span><input id="nameInput" maxlength="16" placeholder="e.g. Aqil" /></label>
+      <button id="createBtn" class="btn primary wide">Create a table</button>
+      <div class="join-row"><input id="codeInput" maxlength="4" placeholder="CODE" /><button id="joinBtn" class="btn">Join</button></div>
+      <a class="back" href="/">← Back to Tidepool Arcade</a>
+    </div>
+  </section>
+
+  <section id="game" class="game hidden">
+    <header class="top panel">
+      <div class="brand"><a class="arcade-btn" href="/" title="Back to the arcade">🕹️</a>🃏 BIG <b>TWO</b></div>
+      <div class="room"><span class="lbl">Table</span><span id="roomCode" class="code">----</span><button id="copyBtn" class="btn tiny">Copy link</button></div>
+      <div class="stats"><span class="lbl">Round</span><span id="roundNum" class="num">–</span><button id="themeBtn" class="btn tiny" title="Table theme and card backs">🎨</button><button id="musicBtn" class="btn tiny" title="Background music">🎵</button><button id="muteBtn" class="btn tiny">🔊</button></div>
+      <div id="themePop" class="theme-pop panel hidden"><div class="tp-h">Table</div><div class="tp-row" id="themeOpts"></div><div class="tp-h">Card backs</div><div class="tp-row" id="backOpts"></div></div>
+    </header>
+
+    <div class="main">
+      <div class="table-area">
+        <div class="felt">
+          <div class="felt-bg"></div><div class="felt-inner"></div>
+          <div id="twistBadge" class="twist-badge hidden"></div>
+          <div id="dirRing" class="dir-ring hidden">↺</div>
+          <div id="spot" class="spot"></div>
+          <div id="deck" class="deck hidden"></div>
+          <div id="seats"></div>
+          <div class="pile-wrap">
+            <div id="pile" class="pile"></div>
+            <div id="pileLabel" class="pile-label"></div>
+          </div>
+          <div id="banner" class="banner"></div>
+          <div id="fx" class="fx"></div>
+        </div>
+
+        <div class="me-area">
+          <div class="me-bar">
+            <div id="meChip" class="me-chip"></div>
+            <div id="preview" class="preview"></div>
+          </div>
+          <div id="chips" class="chips"></div>
+          <div id="hand" class="hand"></div>
+          <div class="actions">
+            <button id="sortBtn" class="btn" title="Sort by rank or suit">Sort: rank</button>
+            <button id="hintBtn" class="btn" title="Suggest a play">💡 Hint</button>
+            <button id="passBtn" class="btn">Pass</button>
+            <button id="playBtn" class="btn primary play">Play</button>
+          </div>
+        </div>
+
+        <div id="lobby" class="lobby panel hidden">
+          <div class="kicker">Table is open</div>
+          <div id="lobbyCode" class="lobby-code"></div>
+          <button id="lobbyCopy" class="btn">🔗 Copy invite link</button>
+          <div id="lobbySeats" class="lobby-seats"></div>
+          <div class="rounds"><span>Rounds</span><div id="roundOpts" class="seg"></div></div>
+          <label class="twist-toggle"><input type="checkbox" id="twistToggle" checked /> <span>🎴 Round twists, 💣 bombs and 🎯 missions</span></label>
+          <div id="lobbyMsg" class="lobby-msg"></div>
+          <button id="startBtn" class="btn primary wide big">Deal the cards</button>
+          <details class="howto"><summary>How to play</summary>
+            <ul>
+              <li>Get rid of all 13 cards first. Ranks go 3 → 4 → … → K → A → <b>2</b> (highest). Suits break ties: ♦ &lt; ♣ &lt; ♥ &lt; ♠.</li>
+              <li>The lowest card dealt (usually 3♦) opens the first round and must be in the first play.</li>
+              <li>Play the same number of cards as the table, but higher: singles, pairs, triples, or 5-card hands.</li>
+              <li>5-card hands: Straight &lt; Flush &lt; Full House &lt; Four of a Kind (+1) &lt; Straight Flush &lt; <b>Royal Flush</b> (10-J-Q-K-A, one suit). Straights run 3→2, no wrap-around.</li>
+              <li>Tap the hand chips above your cards (Pair, Flush, Full House…) to pick those cards for you.</li>
+              <li>Can't or won't beat it? Pass. When everyone passes, the last player leads anything.</li>
+              <li><b>💣 Bombs:</b> Four of a Kind, Straight Flush and Royal Flush can be played on ANY trick — even on a single 2.</li>
+              <li><b>🎴 Round twists:</b> Revolution (3 high, 2 low), Reverse, Speed (10s), Double Stakes, Lucky Suit (+1 per card).</li>
+              <li><b>🔥 Hot hand:</b> win tricks in a row for bonus points. <b>🎯 Missions:</b> 2 secret goals each, paid out at the end.</li>
+              <li>Losers pay 1 point per card left — ×2 with 10+ cards, ×3 if you never played.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+
+      <aside class="side panel">
+        <div id="missionBox" class="mission-box hidden"><h3>🎯 Secret missions</h3><ul id="missionList"></ul></div>
+        <h3>Table talk</h3>
+        <ol id="log"></ol>
+        <div class="reacts" id="reacts"><button data-e="👏">👏</button><button data-e="🔥">🔥</button><button data-e="😮">😮</button><button data-e="😂">😂</button><button data-e="😭">😭</button><button data-e="💀">💀</button></div>
+      </aside>
+    </div>
+  </section>
+
+  <div id="resultModal" class="modal hidden">
+    <div class="panel modal-card">
+      <div id="resCrown" class="res-crown"></div>
+      <h2 id="resTitle"></h2>
+      <div id="resRows" class="res-rows"></div>
+      <div id="resNote" class="res-note"></div>
+      <button id="nextBtn" class="btn primary wide">Next round</button>
+      <button id="resClose" class="btn wide">Look at the table</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <canvas id="confetti"></canvas>
+  <script src="rules.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>

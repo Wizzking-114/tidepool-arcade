@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wordreef</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐚</text></svg>" />
+</head>
+<body>
+  <div class="sea" aria-hidden="true">
+    <div class="caustics"></div>
+    <div class="rays"></div>
+    <div class="creatures"></div>
+    <div class="bubbles"></div>
+    <div class="seabed"></div>
+  </div>
+
+  <!-- Landing -->
+  <section id="landing" class="screen">
+    <div class="landing-card glass">
+      <div class="logo big"><span class="shell">🐚</span><span class="logo-text">WORD<b>REEF</b></span></div>
+      <p class="tagline">Lay shells, grow words, ride the tide. 1–8 divers.</p>
+      <a class="back-arcade" href="/">← Back to Tidepool Arcade</a>
+      <label class="field"><span>Your name</span><input id="nameInput" maxlength="16" placeholder="e.g. Aqil" autocomplete="off" /></label>
+      <button id="createBtn" class="btn primary wide">Create a room</button>
+      <div class="or"><span>or join with a code</span></div>
+      <div class="join-row">
+        <input id="codeInput" maxlength="4" placeholder="ABCD" autocomplete="off" />
+        <button id="joinBtn" class="btn">Join</button>
+      </div>
+      <details class="howto">
+        <summary>How to play</summary>
+        <ul>
+          <li>Drag shells from your rack onto the reef to make words across or down. Every new word must connect.</li>
+          <li><b class="k-p">Pearl</b> doubles a letter, <b class="k-c">Coral</b> triples it, <b class="k-w">Wave</b> doubles the word, <b class="k-k">Kraken</b> triples it. The first word covers the ★ Heart.</li>
+          <li><b>Tide letter</b>: each round one letter scores double.</li>
+          <li><b>Current</b>: score on back-to-back turns for +3, +6, +9… (max +12).</li>
+          <li><b>Deep Dive</b>: any 6+ letter word gives +8. <b>Full Reef</b>: use all 7 shells for +40.</li>
+          <li><b>🎁 Treasure chests</b> wash up each round. Cover one with a new shell to open it: bonus points or a power-up — 🌊 <b>Riptide</b> (next word ×2), 🫧 <b>Time Bubble</b> (+30s), ✦ <b>Pearl Diver</b> (free wild shell). Hold up to 2.</li>
+          <li><b>Fight back</b>: 🦈 <b>Shark Bite</b> steals a rival's shell, 🐙 <b>Ink Cloud</b> blots a square until your next turn, 🪸 <b>Coral Shield</b> blocks the next bite. Everyone starts with one power-up.</li>
+          <li><b>Combos</b>: 2 words in one move = Double Catch +5, 3+ = Triple Catch +15, 3+ shells on bonus squares = Mega Reef +20. Longest word each round = 👑 Round Champion +10.</li>
+          <li><b>Reef events</b> every 3rd round: 🦈 Shark Waters, 🪼 Jellyfish Bloom, 💎 Treasure Rush, 🌊 Tsunami, 🐢 Ancient Turtle. Chests come in Bronze, Silver, Gold and Legendary (golden shells!).</li>
+          <li><b>🎯 Secret bounties</b>: you get 2 hidden goals. Their points are revealed — and added — at the very end.</li>
+          <li>You have 60 seconds a turn. Empty your rack when the sea runs dry to win the others' leftovers.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- Game -->
+  <section id="game" class="screen hidden">
+    <header class="topbar glass">
+      <div class="logo"><a class="arcade-btn" href="/" title="Back to the arcade">🕹️</a><span class="shell">🐚</span><span class="logo-text">WORD<b>REEF</b></span></div>
+      <div class="room-chip">
+        <span class="label">Room</span><span id="roomCode" class="code">----</span>
+        <button id="copyBtn" class="btn tiny" title="Copy invite link">Copy link</button>
+      </div>
+      <div class="top-stats">
+        <span id="eventChip" class="event-chip hidden"></span>
+        <div class="stat tide" title="Tide letter: scores double this round"><span class="label">Tide</span><span id="tideLetter" class="tide-tile">-</span></div>
+        <div class="stat" title="Shells left in the sea"><span class="label">Sea</span><span id="bagCount" class="num">0</span></div>
+        <div class="stat round"><span class="label">Round</span><span id="roundNum" class="num">1</span></div>
+        <button id="muteBtn" class="btn tiny icon" title="Sound on/off">🔊</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="players glass">
+        <h3>Divers</h3>
+        <ul id="playerList"></ul>
+        <div id="bountyCard" class="bounty-card hidden">
+          <div class="bc-head">🎯 Your secret bounties <span class="bc-hint" title="Only you can see these. Points are added — and revealed to everyone — at the end.">?</span></div>
+          <ul id="bountyList"></ul>
+        </div>
+        <div id="lobbyBox" class="lobby-box">
+          <p id="lobbyMsg">Share the link and wait for friends…</p>
+          <button id="startBtn" class="btn primary wide">Start game</button>
+        </div>
+        <div class="reacts" id="reacts">
+          <button data-e="👏">👏</button><button data-e="🔥">🔥</button><button data-e="😮">😮</button>
+          <button data-e="😂">😂</button><button data-e="🐟">🐟</button><button data-e="💀">💀</button>
+        </div>
+      </aside>
+
+      <main class="table">
+        <div id="turnBanner" class="turn-banner"></div>
+        <div id="bossBar" class="boss-bar glass hidden">
+          <div id="bossPortrait" class="boss-portrait"></div>
+          <div class="boss-info">
+            <div class="boss-top"><span id="bossName" class="boss-name"></span><span id="bossStatus" class="boss-status"></span></div>
+            <div class="hp"><div id="hpLag" class="hp-lag"></div><div id="hpFill" class="hp-fill"></div><span id="hpText" class="hp-text"></span></div>
+            <div id="bossSub" class="boss-sub"></div>
+          </div>
+          <div id="bossDmgLayer" class="boss-dmg-layer"></div>
+        </div>
+        <div class="board-wrap">
+          <div id="board" class="board"></div>
+          <div id="popLayer" class="pop-layer"></div>
+          <div id="lobbyCard" class="lobby-card glass hidden">
+            <div class="lc-kicker">Waiting at the dock</div>
+            <div id="lcCode" class="lc-code"></div>
+            <button id="lcCopy" class="btn">🔗 Copy invite link</button>
+            <div id="lcModes" class="lc-modes">
+              <button data-mode="versus"><b>⚔ Versus</b><span>Everyone for themselves</span></button>
+              <button data-mode="boss"><b>🐙 Boss Raid</b><span>Team up vs a sea monster</span></button>
+            </div>
+            <div id="lcBosses" class="lc-bosses"></div>
+            <div id="lcSeats" class="lc-seats"></div>
+            <div id="lcMsg" class="lc-msg"></div>
+            <button id="lcStart" class="btn primary wide big-start">Start game</button>
+            <div class="lc-chips">
+              <span title="One letter scores double each round">🌊 Tide letter</span>
+              <span title="Score on back-to-back turns for a growing bonus">≋ Current streaks</span>
+              <span title="Cover a chest to open it">🎁 Treasure chests</span>
+              <span title="Riptide, Time Bubble, Pearl Diver">✦ Power-ups</span>
+              <span title="Shark Bite, Ink Cloud, Coral Shield">🦈 Rival attacks</span>
+              <span title="2 hidden goals each, revealed at the end">🎯 Secret bounties</span>
+            </div>
+          </div>
+          <div id="turnSplash" class="turn-splash"></div>
+          <div id="eventBanner" class="event-banner hidden"></div>
+        </div>
+        <div class="rack-area">
+          <div id="previewLine" class="preview-line"></div>
+          <div class="rack-row">
+            <button id="shuffleBtn" class="btn round" title="Shuffle">⤮</button>
+            <div id="rack" class="rack"></div>
+            <button id="recallBtn" class="btn round" title="Bring shells back">↺</button>
+          </div>
+          <div class="actions">
+            <div id="powerBar" class="power-bar" title="Power-ups: open treasure chests to find them"></div>
+            <button id="swapBtn" class="btn">Swap</button>
+            <button id="passBtn" class="btn">Pass</button>
+            <button id="playBtn" class="btn primary play">Play <span id="playScore"></span></button>
+          </div>
+        </div>
+      </main>
+
+      <aside class="log glass">
+        <h3>Reef log</h3>
+        <ol id="logList"></ol>
+        <div class="legend">
+          <span><i class="sw p"></i>Pearl 2L</span><span><i class="sw c"></i>Coral 3L</span>
+          <span><i class="sw w"></i>Wave 2W</span><span><i class="sw k"></i>Kraken 3W</span>
+          <span class="full">🎁 Chest: cover it to open</span>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <div id="wildPicker" class="modal hidden">
+    <div class="glass modal-card">
+      <h3>Wild shell — pick a letter</h3>
+      <div id="wildGrid" class="wild-grid"></div>
+      <button id="wildCancel" class="btn">Cancel</button>
+    </div>
+  </div>
+
+  <div id="targetPicker" class="modal hidden">
+    <div class="glass modal-card">
+      <h3>🦈 Shark Bite — who do you bite?</h3>
+      <p class="tp-sub">Steals one random shell. A 🪸 Coral Shield blocks it.</p>
+      <div id="targetList" class="target-list"></div>
+      <button id="targetCancel" class="btn">Cancel</button>
+    </div>
+  </div>
+
+  <div id="endModal" class="modal hidden">
+    <div class="glass modal-card end-card">
+      <div id="endWinner" class="end-winner"></div>
+      <h2 id="endTitle">Game over</h2>
+      <div id="endAwards" class="end-awards"></div>
+      <ol id="endList" class="end-list"></ol>
+      <button id="rematchBtn" class="btn primary wide">Rematch</button>
+      <button id="closeEndBtn" class="btn wide">Look at the reef</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <canvas id="confetti"></canvas>
+
+  <script src="rules.js"></script>
+  <script src="bosses.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>

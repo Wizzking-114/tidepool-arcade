@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reef Bingo · Tidepool Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎱</text></svg>" />
+</head>
+<body>
+  <div class="bg" aria-hidden="true"><div class="bubbles" id="bubbles"></div></div>
+  <section id="game" class="game">
+    <header class="top panel">
+      <div class="brand"><a class="arcade-btn" href="/" title="Back to the arcade">🕹️</a>🎱 REEF <b>BINGO</b></div>
+      <div class="room"><span class="lbl">Room</span><span id="roomCode" class="code">----</span><button id="copyBtn" class="btn tiny">Copy link</button></div>
+      <div class="stats"><span class="lbl">Round</span><span id="roundNum" class="num">–</span><button id="muteBtn" class="btn tiny">🔊</button></div>
+    </header>
+
+    <div class="main">
+      <section class="caller panel">
+        <div class="machine">
+          <div class="tube"><div id="ball" class="ball empty"><span class="bl">?</span><span class="bn"></span></div></div>
+          <svg class="countdown" viewBox="0 0 120 120"><circle class="cd-bg" cx="60" cy="60" r="54"/><circle id="cdRing" class="cd" cx="60" cy="60" r="54" stroke-dasharray="339" stroke-dashoffset="0"/></svg>
+        </div>
+        <div id="history" class="history"></div>
+        <div class="pattern">
+          <div class="pt-head"><span class="lbl">This round</span><b id="patName">—</b></div>
+          <div id="patGrid" class="pat-grid"></div>
+          <div id="patDesc" class="pt-desc"></div>
+        </div>
+      </section>
+
+      <section class="card-area">
+        <div id="banner" class="banner"></div>
+        <div class="bcard panel" id="bcard">
+          <div class="bhead" id="bhead"></div>
+          <div class="bgrid" id="bgrid"></div>
+        </div>
+        <div class="actions">
+          <button id="sonarBtn" class="btn" title="Highlight called numbers you missed (once per round)">📡 Sonar</button>
+          <button id="claimBtn" class="btn claim">CORAL!</button>
+        </div>
+        <div id="meLine" class="me-line"></div>
+      </section>
+
+      <aside class="side panel">
+        <h3>Leaderboard</h3>
+        <ol id="board" class="lboard"></ol>
+        <h3>Called</h3>
+        <div id="calledGrid" class="called-grid"></div>
+        <ol id="log" class="log"></ol>
+      </aside>
+    </div>
+
+    <div id="lobby" class="lobby panel hidden">
+      <div class="kicker">Waiting at the bingo hall</div>
+      <div id="lobbyCode" class="lobby-code"></div>
+      <button id="lobbyCopy" class="btn">🔗 Copy invite link</button>
+      <div id="lobbyPlayers" class="lobby-players"></div>
+      <div class="opts">
+        <div class="opt"><span>Rounds</span><div id="roundOpts" class="seg"></div></div>
+        <div class="opt"><span>Caller speed</span><div id="speedOpts" class="seg"></div></div>
+      </div>
+      <div id="lobbyMsg" class="lobby-msg"></div>
+      <button id="addBotBtn" class="btn">＋ Add a bot</button>
+      <button id="startBtn" class="btn primary wide big">Start calling!</button>
+      <details class="howto"><summary>How to play</summary>
+        <ul>
+          <li>Numbers are called automatically. Tap them on your card to mark them — only called numbers count.</li>
+          <li>Each round has a pattern: Any Line, Four Corners, Big X, Picture Frame, and the last round is Blackout.</li>
+          <li>Complete the pattern and smash <b>CORAL!</b> first to win the round (+50).</li>
+          <li>✨ Golden balls are worth +5 when you mark them. Shout too early and you lose 10 and freeze for 6 seconds.</li>
+          <li>📡 Sonar (once a round) flashes any called numbers you missed.</li>
+        </ul>
+      </details>
+    </div>
+
+    <div id="modal" class="modal hidden"><div class="panel modal-card" id="modalCard"></div></div>
+  </section>
+
+  <script src="/kit.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>

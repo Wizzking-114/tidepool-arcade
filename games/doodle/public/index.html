@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Doodle Reef · Tidepool Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;700;800&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎨</text></svg>" />
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+  <section class="game">
+    <header class="top panel">
+      <div class="brand"><a class="arcade-btn" href="/" title="Back to the arcade">🕹️</a>🎨 DOODLE <b>REEF</b></div>
+      <div class="wordbar">
+        <div class="timer"><svg viewBox="0 0 44 44"><circle class="tb" cx="22" cy="22" r="19"/><circle id="timerRing" class="tr" cx="22" cy="22" r="19" stroke-dasharray="119.4" stroke-dashoffset="0"/></svg><span id="timerNum">–</span></div>
+        <div class="wordbox"><div id="wordLabel" class="wl">Waiting…</div><div id="word" class="word"></div></div>
+      </div>
+      <div class="stats"><span class="lbl">Round</span><span id="roundNum" class="num">–</span><span id="roomCode" class="code">----</span><button id="copyBtn" class="btn tiny">Copy link</button><button id="muteBtn" class="btn tiny">🔊</button></div>
+    </header>
+
+    <div class="main">
+      <aside class="players panel"><ol id="plist"></ol></aside>
+
+      <div class="stage">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="cv" width="800" height="600"></canvas>
+          <div id="overlay" class="overlay hidden"></div>
+          <div id="votes" class="votes"></div>
+        </div>
+        <div id="tools" class="tools panel hidden">
+          <div id="palette" class="palette"></div>
+          <div class="sizes" id="sizes"></div>
+          <button class="tool" data-tool="pen" title="Brush">✏️</button>
+          <button class="tool" data-tool="fill" title="Paint bucket">🪣</button>
+          <button class="tool" data-tool="eraser" title="Eraser">🧽</button>
+          <button class="tool" id="undoBtn" title="Undo (Ctrl+Z)">↶</button>
+          <button class="tool" id="clearBtn" title="Clear canvas">🗑️</button>
+        </div>
+        <div id="guessTools" class="guess-tools hidden"><button data-v="1" class="vote">👍</button><button data-v="-1" class="vote">👎</button></div>
+      </div>
+
+      <aside class="chat panel">
+        <ol id="chat" class="chat-log"></ol>
+        <form id="guessForm" class="guess-form" autocomplete="off"><input id="guessInput" maxlength="80" placeholder="Type your guess…" /><button class="btn primary">↵</button></form>
+      </aside>
+    </div>
+
+    <div id="lobby" class="lobby panel hidden">
+      <div class="kicker">Doodle Reef</div>
+      <div id="lobbyCode" class="lobby-code"></div>
+      <button id="lobbyCopy" class="btn">🔗 Copy invite link</button>
+      <div id="lobbyPlayers" class="lobby-players"></div>
+      <div class="opts">
+        <div class="opt"><span>Rounds</span><div id="roundOpts" class="seg"></div></div>
+        <div class="opt"><span>Draw time</span><div id="timeOpts" class="seg"></div></div>
+      </div>
+      <div id="customBox" class="custom">
+        <label>Your own words <small>(comma separated — great for Malay words or inside jokes)</small></label>
+        <textarea id="customWords" rows="3" placeholder="nasi katok, kopi, ambuyat, your friend's headset…"></textarea>
+        <label class="chk"><input type="checkbox" id="customOnly" /> Only use my words</label>
+      </div>
+      <div id="lobbyMsg" class="lobby-msg"></div>
+      <button id="startBtn" class="btn primary wide big">Start doodling!</button>
+      <details class="howto"><summary>How to play</summary>
+        <ul>
+          <li>Each turn one player picks a secret word and draws it. Everyone else types guesses in the chat.</li>
+          <li>Guess faster for more points. The drawer earns points for every correct guess.</li>
+          <li>Letters are revealed as hints while time runs out. Close guesses get an "almost!" only you can see.</li>
+          <li>Once you've guessed it, your messages are only shown to others who know the word — no spoilers!</li>
+        </ul>
+      </details>
+    </div>
+    <div id="endModal" class="modal hidden"><div class="panel modal-card" id="endCard"></div></div>
+  </section>
+  <script src="/kit.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>

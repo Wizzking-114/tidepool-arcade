@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tidepool Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="hub.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕹️</text></svg>" />
+</head>
+<body>
+  <div class="bg" aria-hidden="true"><div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div><div class="bubbles" id="bubbles"></div></div>
+
+  <header class="top">
+    <a class="brand" href="/"><span class="brand-ic">🕹️</span><span class="brand-t">TIDEPOOL <b>ARCADE</b></span></a>
+    <button id="profileChip" class="profile-chip" title="Edit your profile"><span id="chipAv" class="chip-av">🐠</span><span id="chipName">Set your name</span><span class="chip-edit">✎</span></button>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Pick a game.<br /><span class="hl">Grab your friends.</span></h1>
+      <p class="sub">Make a room, send the link in Discord, play together in the browser. No downloads.</p>
+      <form id="joinForm" class="join" autocomplete="off">
+        <input id="joinCode" maxlength="4" placeholder="ROOM CODE" aria-label="Room code" />
+        <button class="btn primary" type="submit">Join</button>
+      </form>
+      <div id="joinErr" class="join-err"></div>
+    </section>
+
+    <section>
+      <div class="sec-head"><h2>Games</h2></div>
+      <div id="gameGrid" class="game-grid"></div>
+    </section>
+
+    <section>
+      <div class="sec-head"><h2>Live rooms</h2><span class="live-dot"></span><span id="liveCount" class="muted"></span></div>
+      <div id="roomList" class="room-list"></div>
+    </section>
+
+    <footer class="foot">Tip: copy this page's link into Discord so friends can join — or share a room link from inside any game.</footer>
+  </main>
+
+  <div id="profileModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Who's playing?</h3>
+      <label class="field"><span>Your name</span><input id="nameInput" maxlength="16" placeholder="e.g. Aqil" /></label>
+      <div class="field"><span>Pick an avatar</span><div id="avatarGrid" class="avatar-grid"></div></div>
+      <button id="saveProfile" class="btn primary wide">Let's play</button>
+    </div>
+  </div>
+
+  <script src="catalog.js"></script>
+  <script src="hub.js"></script>
+</body>
+</html>

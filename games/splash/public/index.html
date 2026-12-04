@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Splash! · Tidepool Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💦</text></svg>" />
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+  <section class="game">
+    <header class="top panel">
+      <div class="brand"><a class="arcade-btn" href="/" title="Back to the arcade">🕹️</a>💦 <b>SPLASH!</b></div>
+      <div class="room"><span class="lbl">Room</span><span id="roomCode" class="code">----</span><button id="copyBtn" class="btn tiny">Copy link</button></div>
+      <div class="stats"><span class="lbl">Round</span><span id="roundNum" class="num">–</span><button id="muteBtn" class="btn tiny">🔊</button></div>
+    </header>
+
+    <div class="main">
+      <div class="table-area">
+        <div class="lagoon" id="lagoon">
+          <div class="water"></div>
+          <div id="colorRing" class="color-ring"></div>
+          <div id="dirRing" class="dir-ring">⟳</div>
+          <div id="seats"></div>
+          <div class="center">
+            <button id="drawPile" class="draw-pile" title="Draw a card"><span id="drawCount"></span></button>
+            <div id="discard" class="discard"></div>
+          </div>
+          <div id="pendingBadge" class="pending hidden"></div>
+          <div id="banner" class="banner"></div>
+          <div id="fx" class="fx"></div>
+        </div>
+
+        <div class="me-area">
+          <div class="me-bar"><div id="meChip" class="me-chip"></div><div id="prompt" class="prompt"></div></div>
+          <div id="hand" class="hand"></div>
+          <div class="actions">
+            <button id="drawBtn" class="btn">Draw</button>
+            <button id="keepBtn" class="btn hidden">Keep it</button>
+            <button id="splashBtn" class="btn splash hidden">💦 SPLASH!</button>
+            <button id="catchBtn" class="btn catch hidden">🎣 Catch!</button>
+          </div>
+        </div>
+
+        <div id="lobby" class="lobby panel hidden">
+          <div class="kicker">The lagoon is open</div>
+          <div id="lobbyCode" class="lobby-code"></div>
+          <button id="lobbyCopy" class="btn">🔗 Copy invite link</button>
+          <div id="lobbySeats" class="lobby-seats"></div>
+          <div class="opt"><span>Rounds</span><div id="roundOpts" class="seg"></div></div>
+          <div id="lobbyMsg" class="lobby-msg"></div>
+          <button id="startBtn" class="btn primary wide big">Deal!</button>
+          <details class="howto"><summary>How to play</summary>
+            <ul>
+              <li>Match the top card by <b>colour</b> or <b>number/symbol</b>. Can't? Draw one (you may play it straight away).</li>
+              <li>🪼 <b>Sting</b> skips the next player · 🌀 <b>Current</b> reverses play · 🕸️ <b>Net</b> +2 (stack Nets to pass it on).</li>
+              <li>Wilds: 🌈 <b>Rainbow Pearl</b> picks a colour · 🦑 <b>Kraken</b> picks a colour and the next player draws 3 (stackable) · 🐚 <b>Swap Shell</b> swaps your hand with anyone's!</li>
+              <li>Down to one card? Hit <b>SPLASH!</b> — if someone catches you first, you draw 2.</li>
+              <li>Empty your hand to win the round and score everyone's leftover cards.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+      <aside class="side panel"><h3>Lagoon log</h3><ol id="log"></ol></aside>
+    </div>
+  </section>
+
+  <div id="picker" class="modal hidden">
+    <div class="panel modal-card">
+      <h3 id="pickTitle">Pick a colour</h3>
+      <div id="colorPick" class="color-pick"></div>
+      <div id="targetPick" class="target-pick hidden"></div>
+      <button id="pickCancel" class="btn">Cancel</button>
+    </div>
+  </div>
+  <div id="resultModal" class="modal hidden"><div class="panel modal-card" id="resultCard"></div></div>
+
+  <script src="/kit.js"></script>
+  <script src="rules.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>

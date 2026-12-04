@@ -1,0 +1,12 @@
+# Render blueprint — one free web service running the whole arcade.
+services:
+  - type: web
+    name: tidepool-arcade
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/games
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
