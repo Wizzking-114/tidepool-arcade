@@ -8,6 +8,8 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const myName = () => store.get('arcade.tabname', sessionStorage) || store.get('arcade.name') || '';
   const myAvatar = () => store.get('arcade.avatar') || '';
+  // permanent per-browser player ID for the leaderboard (a tab can override it for testing)
+  const myUid = () => { let u = store.get('arcade.tabuid', sessionStorage) || store.get('arcade.uid'); if (!u) { u = 'u' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); store.set('arcade.uid', u); } return u; };
 
   // ---------- toast ----------
   let toastEl, toastT;
@@ -63,7 +65,7 @@
         else if (m.type === 'toast') toast(m.msg);
         onMessage(m);
       };
-      ws.onclose = () => { if (!code) return; toast('Connection lost — reconnecting…', true); setTimeout(() => connect({ type: 'join', code, name: myName() || 'Player', pid, avatar: myAvatar() }), Math.min(5000, 500 * ++retry)); };
+      ws.onclose = () => { if (!code) return; toast('Connection lost — reconnecting…', true); setTimeout(() => connect({ type: 'join', code, name: myName() || 'Player', pid, avatar: myAvatar(), uid: myUid() }), Math.min(5000, 500 * ++retry)); };
     }
     const send = (m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
 
@@ -75,8 +77,8 @@
         land.innerHTML = `<div class="kit-land-card"><h2>Who's playing?</h2><input class="kl-name" maxlength="16" placeholder="Your name" /><button class="kl-create">Create a room</button><div class="kl-row"><input class="kl-code" maxlength="4" placeholder="CODE" /><button class="kl-join">Join</button></div><a href="/">← Back to Tidepool Arcade</a></div>`;
         document.body.appendChild(land);
         const nameOf = () => { const n = land.querySelector('.kl-name').value.trim(); if (!n) { toast('Type your name first', true); return null; } store.set('arcade.name', n); return n; };
-        land.querySelector('.kl-create').onclick = () => { const n = nameOf(); if (n) connect({ type: 'create', name: n, pid, avatar: myAvatar() }); };
-        land.querySelector('.kl-join').onclick = () => { const n = nameOf(); const c = land.querySelector('.kl-code').value.trim().toUpperCase(); if (n && c.length === 4) connect({ type: 'join', code: c, name: n, pid, avatar: myAvatar() }); };
+        land.querySelector('.kl-create').onclick = () => { const n = nameOf(); if (n) connect({ type: 'create', name: n, pid, avatar: myAvatar(), uid: myUid() }); };
+        land.querySelector('.kl-join').onclick = () => { const n = nameOf(); const c = land.querySelector('.kl-code').value.trim().toUpperCase(); if (n && c.length === 4) connect({ type: 'join', code: c, name: n, pid, avatar: myAvatar(), uid: myUid() }); };
       }
       land.querySelector('.kl-name').value = myName();
       if (urlRoom) land.querySelector('.kl-code').value = urlRoom;
@@ -86,9 +88,9 @@
 
     const rejoin = store.get(game + '.room', sessionStorage);
     setTimeout(() => {
-      if (rejoin && (!urlRoom || urlRoom === rejoin) && myName()) connect({ type: 'join', code: rejoin, name: myName(), pid, avatar: myAvatar() });
-      else if (urlRoom && myName()) connect({ type: 'join', code: urlRoom, name: myName(), pid, avatar: myAvatar() });
-      else if (params.get('new') && myName()) connect({ type: 'create', name: myName(), pid, avatar: myAvatar() });
+      if (rejoin && (!urlRoom || urlRoom === rejoin) && myName()) connect({ type: 'join', code: rejoin, name: myName(), pid, avatar: myAvatar(), uid: myUid() });
+      else if (urlRoom && myName()) connect({ type: 'join', code: urlRoom, name: myName(), pid, avatar: myAvatar(), uid: myUid() });
+      else if (params.get('new') && myName()) connect({ type: 'create', name: myName(), pid, avatar: myAvatar(), uid: myUid() });
       else showLanding();
     }, 0);
 

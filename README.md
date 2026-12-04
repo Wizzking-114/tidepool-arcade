@@ -59,6 +59,14 @@ Splash! and Coral Drop are original games in the same style as UNO and Tetris. T
 
 The original standalone Wordreef in `../word-game/` is unchanged and still works on its own.
 
+## Leaderboard
+
+The hub shows a live leaderboard (this week and all time, for all games or one game). Each finished match with **2 or more real players** earns points: 1st place = 10, 2nd = 5, 3rd = 3, plus 1 for playing. Players are told apart by a random ID stored in their browser (`arcade.uid`).
+
+Where scores are kept:
+- **Upstash Redis (recommended):** set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` as environment variables (on Render: Settings → Environment). Scores then survive restarts.
+- **Otherwise:** they go in a local `data/stats.json` file. That works on your PC, but on Render's free plan it resets whenever the server sleeps or redeploys.
+
 ## Put it online (free, on Render)
 
 1. Push this `game-hub` folder to a GitHub repository.

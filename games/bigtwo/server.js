@@ -1,5 +1,6 @@
 // Big Two — game module for Tidepool Arcade: seats, bots, tricks, rounds and penalty scoring.
 'use strict';
+const cleanUid = (u, fallback) => (typeof u === 'string' && /^[a-z0-9]{6,40}$/i.test(u) ? u : fallback);
 const crypto = require('crypto');
 const B = require('./shared/rules');
 
@@ -93,6 +94,12 @@ function pickTwist(room) {
   if (kind === 'lucky') { room.twist.suit = Math.floor(Math.random() * 4); room.twist.desc = `Every ${B.SUITS[room.twist.suit]} card you play is worth +1 point.`; }
   room.dir = kind === 'reverse' ? -1 : 1;
   addLog(room, { kind: 'twist', text: `${t.icon} Round twist: ${t.name} — ${room.twist.desc}` });
+}
+
+function leaderboardPlaces(players) {
+  const sorted = players.slice().sort((a, b) => b.score - a.score);
+  let place = 0, last = null;
+  return sorted.map((p, i) => { if (p.score !== last) { place = i + 1; last = p.score; } return { uid: p.uid, name: p.name, avatar: p.avatar, bot: !!p.bot, place, score: p.score }; });
 }
 
 // ---------- rounds ----------
@@ -238,6 +245,7 @@ function endRound(room, winner) {
     }
     const best = Math.max(...room.players.map((p) => p.score));
     room.winnerIds = room.players.filter((p) => p.score === best).map((p) => p.id);
+    if (hub.report) hub.report('bigtwo', leaderboardPlaces(room.players), `${room.maxRounds} rounds`);
     addLog(room, { kind: 'win', text: `👑 Match over — ${room.players.filter((p) => room.winnerIds.includes(p.id)).map((p) => p.name).join(' & ')} wins with ${best}!` });
   } else room.status = 'roundEnd';
   broadcast(room);
@@ -308,12 +316,12 @@ function handleConnection(ws) {
         let p = r.players.find((x) => x.id === pid);
         if (p) {
           if (p.ws && p.ws !== ws) try { p.ws.close(); } catch {}
-          p.ws = ws; p.connected = true; p.name = name;
+          p.ws = ws; p.connected = true; p.name = name; p.uid = cleanUid(msg.uid, pid);
           if (!r.hostId || !r.players.some((x) => x.id === r.hostId && !x.bot && x.connected)) r.hostId = p.id; // rejoining player takes over an empty host seat
         } else if (r.status === 'lobby' && r.players.length < B.MAX_SEATS) {
           const used = new Set(r.players.map((x) => x.color));
           const avatar = typeof msg.avatar === 'string' && hub.avatars.includes(msg.avatar) && !r.players.some((x) => x.avatar === msg.avatar) ? msg.avatar : ['🐠', '🐙', '🐬', '🦭'][r.players.length];
-          p = { id: pid, name, avatar, color: COLORS.find((c) => !used.has(c)), bot: false, connected: true, ws, hand: [], score: 0, passed: false };
+          p = { id: pid, uid: cleanUid(msg.uid, pid), name, avatar, color: COLORS.find((c) => !used.has(c)), bot: false, connected: true, ws, hand: [], score: 0, passed: false };
           r.players.push(p);
           if (!r.hostId) r.hostId = pid;
           addLog(r, { kind: 'info', text: `${name} sat down.` });

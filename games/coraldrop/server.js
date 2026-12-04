@@ -91,6 +91,7 @@ function checkEnd(room) {
     clearInterval(room.timers.tick);
     const first = room.players.find((p) => p.place === 1);
     room.winnerIds = first ? [first.id] : [];
+    if (versus) kit.report(room, room.players.map((p) => ({ p, place: p.place, score: p.boardScore })), 'Versus');
     kit.addLog(room, { kind: 'win', text: versus ? `🏆 ${first ? first.name : '?'} is the last diver standing!` : `🌊 Dive over — score ${room.players[0] ? room.players[0].boardScore : 0}` });
     kit.broadcastRaw(room, { type: 'boards', boards: room.players.map((p) => ({ id: p.id, cells: p.cells, score: p.boardScore, alive: p.alive })) });
   }

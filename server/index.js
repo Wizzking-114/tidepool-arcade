@@ -11,6 +11,12 @@ const PORT = Number(process.env.PORT) || 3300;
 const ROOT = path.join(__dirname, '..');
 const HUB_PUBLIC = path.join(ROOT, 'public');
 const catalog = require('./catalog');
+const stats = require('./stats');
+
+// live leaderboard push (Server-Sent Events)
+const liveClients = new Set();
+stats.onChange(() => { for (const res of liveClients) res.write('data: update\n\n'); });
+setInterval(() => { for (const res of liveClients) res.write(': ping\n\n'); }, 25000).unref();
 
 // ---------- shared room-code registry ----------
 const registry = new Map(); // code -> { game, getInfo }
@@ -24,6 +30,8 @@ const hub = {
   },
   register(code, game, getInfo) { registry.set(code, { game, getInfo }); },
   unregister(code) { registry.delete(code); },
+  // games call this when a match finishes: results = [{ uid, name, avatar, place, won?, score?, bot? }]
+  report(game, results, label) { try { return stats.report(game, results, label); } catch (e) { console.warn('report failed', e.message); return null; } },
 };
 
 // ---------- load game modules ----------
@@ -61,6 +69,22 @@ const server = http.createServer((req, res) => {
   try { url = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end(); }
 
   // --- API ---
+  if (url === '/api/leaderboard') {
+    const q = new URL(req.url, 'http://x').searchParams;
+    const period = q.get('period') === 'all' ? 'all' : 'week';
+    const game = catalog.GAMES.some((g) => g.id === q.get('game')) ? q.get('game') : 'all';
+    const b = stats.board({ period, game });
+    const uid = q.get('uid');
+    if (uid && /^[a-z0-9]{6,40}$/i.test(uid)) b.me = stats.rankOf(uid, { period, game });
+    return sendJSON(res, b);
+  }
+  if (url === '/api/live') {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+    res.write('retry: 5000\n\n');
+    liveClients.add(res);
+    req.on('close', () => liveClients.delete(res));
+    return;
+  }
   if (url === '/api/games') return sendJSON(res, catalog.GAMES.map(({ id, name, tagline, players, ready, accent, icon }) => ({ id, name, tagline, players, ready, accent, icon })));
   if (url === '/api/rooms') {
     const list = [];
@@ -109,3 +133,6 @@ server.listen(PORT, () => {
   for (const ip of ips) console.log(`  On your network: http://${ip}:${PORT}`);
   console.log(`Games: ${Object.keys(games).join(', ')}`);
 });
+
+// save the leaderboard before Render restarts or redeploys the server
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, async () => { try { await stats.flush(); } catch {} process.exit(0); });

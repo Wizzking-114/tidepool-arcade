@@ -169,4 +169,66 @@
   $('roomList').addEventListener('click', (e) => { const b = e.target.closest('button[data-join]'); if (b) joinCode(b.dataset.join); });
   loadRooms();
   setInterval(loadRooms, 4000);
+
+  // ---------- leaderboard ----------
+  const myUid = () => { let u = store.get('arcade.uid'); if (!u) { u = 'u' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); store.set('arcade.uid', u); } return u; };
+  let lbPeriod = store.get('arcade.lbPeriod') || 'week', lbGame = 'all', lastRanks = {}, lastKey = '';
+  const ago = (t) => { const s = Math.max(1, Math.round((Date.now() - t) / 1000)); return s < 60 ? s + 's ago' : s < 3600 ? Math.round(s / 60) + 'm ago' : s < 86400 ? Math.round(s / 3600) + 'h ago' : Math.round(s / 86400) + 'd ago'; };
+  $('lbGames').innerHTML = [{ id: 'all', icon: '🌊', name: 'All games' }, ...C.GAMES.filter((g) => g.ready)].map((g) => `<button data-g="${g.id}" class="${g.id === lbGame ? 'on' : ''}">${g.icon} ${esc(g.name)}</button>`).join('');
+  $('lbGames').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; lbGame = b.dataset.g; $('lbGames').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); lastRanks = {}; loadBoard(); });
+  const paintPeriod = () => $('lbPeriod').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.p === lbPeriod));
+  paintPeriod();
+  $('lbPeriod').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (!b) return; lbPeriod = b.dataset.p; store.set('arcade.lbPeriod', lbPeriod); paintPeriod(); lastRanks = {}; loadBoard(); });
+
+  async function loadBoard() {
+    let b;
+    try { b = await (await fetch(`/api/leaderboard?period=${lbPeriod}&game=${lbGame}&uid=${myUid()}`)).json(); } catch { return; }
+    const me = myUid(), key = lbPeriod + lbGame;
+    const fresh = key === lastKey;
+    lastKey = key;
+    const rows = b.rows || [];
+    const medal = ['#ffd166', '#c8d7f0', '#cd8a4f'];
+    const top = [rows[1], rows[0], rows[2]];
+    $('lbPodium').innerHTML = rows.length ? top.map((r, i) => {
+      if (!r) return '<div class="pod"></div>';
+      const place = [2, 1, 3][i];
+      return `<div class="pod p${place}" style="--mc:${medal[place - 1]}"><div class="av">${place === 1 ? '<span class="crown">👑</span>' : ''}${r.avatar || '🐠'}</div><div class="nm">${esc(r.name)}${r.uid === me ? ' (you)' : ''}</div><div class="pts">${r.points} pts</div><div class="step">${place}</div></div>`;
+    }).join('') : '';
+    const rest = rows.slice(3);
+    $('lbList').innerHTML = !rows.length
+      ? `<div class="lb-empty">No ranked games ${lbPeriod === 'week' ? 'this week' : 'yet'}${lbGame !== 'all' ? ' for this game' : ''}. Play a game with at least one friend to get on the board!</div>`
+      : rest.map((r) => {
+        const prev = lastRanks[r.uid];
+        const mv = fresh && prev && prev !== r.rank ? (prev > r.rank ? `<span class="mv up">▲${prev - r.rank}</span>` : `<span class="mv down">▼${r.rank - prev}</span>`) : '';
+        const flash = fresh && prev && prev !== r.rank ? ' flash' : '';
+        return `<li class="lb-row${r.uid === me ? ' me' : ''}${flash}"><span class="rk">${r.rank}</span><span class="av">${r.avatar || '🐠'}</span><span class="nm">${esc(r.name)}${r.uid === me ? ' (you)' : ''}${mv}</span><span class="st">${r.wins} win${r.wins === 1 ? '' : 's'}</span><span class="st">${r.played} played</span><span class="pts">${r.points}</span></li>`;
+      }).join('');
+    // podium movement → toast
+    if (fresh && rows[0] && lastRanks[rows[0].uid] && lastRanks[rows[0].uid] !== 1) toastTop(rows[0]);
+    lastRanks = Object.fromEntries((b.rows || []).map((r) => [r.uid, r.rank]));
+    const mine = b.me;
+    $('lbMe').classList.toggle('hidden', !mine || mine.rank <= (b.rows || []).length);
+    if (mine) $('lbMe').textContent = `You're #${mine.rank} with ${mine.points} pts (${mine.wins} wins, ${mine.played} played)`;
+    $('lbStore').textContent = b.storage === 'file' ? '(Scores currently reset when the server restarts.)' : '';
+    const byId = Object.fromEntries(C.GAMES.map((g) => [g.id, g]));
+    $('lbRecent').innerHTML = (b.recent || []).length ? b.recent.map((r) => {
+      const g = byId[r.game] || { icon: '🎮', name: r.game };
+      return `<li><div class="rh"><span>${g.icon} ${esc(g.name)}${r.label ? ' · ' + esc(r.label) : ''}</span><span class="ago">${ago(r.t)}</span></div><div class="chips">${r.players.map((p) => `<span class="${p.won ? 'w' : ''}">${p.avatar || ''} ${esc(p.name)} +${p.pts}</span>`).join('')}</div></li>`;
+    }).join('') : '<li>No results yet.</li>';
+  }
+  function toastTop(r) {
+    const t = document.createElement('div');
+    t.textContent = `👑 ${r.name} just took #1!`;
+    Object.assign(t.style, { position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)', padding: '12px 20px', borderRadius: '14px', background: 'rgba(20,28,64,.96)', border: '1px solid #ffd166', fontWeight: 800, zIndex: 60 });
+    document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+  }
+  loadBoard();
+  // live updates: the server pushes an event whenever a match finishes; polling is the fallback
+  let debounce;
+  try {
+    const es = new EventSource('/api/live');
+    es.onmessage = () => { clearTimeout(debounce); debounce = setTimeout(loadBoard, 300); };
+  } catch {}
+  setInterval(loadBoard, 30000);
+  setInterval(() => document.querySelectorAll('#lbRecent .ago').length && loadBoard(), 60000);
 })();

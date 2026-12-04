@@ -1,6 +1,7 @@
 // Shared room plumbing for arcade games: join/rejoin, host, spectators, bots, broadcast, cleanup.
 // A game supplies publicState(room, pid), onMessage(room, player, msg, ws) and optional hooks.
 'use strict';
+const cleanUid = (u, fallback) => (typeof u === 'string' && /^[a-z0-9]{6,40}$/i.test(u) ? u : fallback);
 const crypto = require('crypto');
 
 const COLORS = ['#ff7a8a', '#4fd1c5', '#f6c453', '#9f7aea', '#63b3ed', '#f6ad55', '#68d391', '#f687b3', '#fc8181', '#76e4f7'];
@@ -44,6 +45,17 @@ function makeKit(opts) {
     addLog(room, { kind: 'info', text: `🤖 ${b.name} joined.` });
     return b;
   }
+  // places by score (ties share a place) for leaderboard reports
+  function placesByScore(players, scoreOf = (p) => p.score) {
+    const sorted = players.slice().sort((a, b) => scoreOf(b) - scoreOf(a));
+    let place = 0, last = null;
+    return sorted.map((p, i) => { const sc = scoreOf(p); if (sc !== last) { place = i + 1; last = sc; } return { p, place, score: sc }; });
+  }
+  // send a finished match to the arcade leaderboard; entries: [{ p, place?, won?, score? }]
+  function report(room, entries, label) {
+    if (!hub || !hub.report) return null;
+    return hub.report(gameId, entries.map(({ p, place, won, score }) => ({ uid: p.uid, name: p.name, avatar: p.avatar, bot: !!p.bot, place, won, score })), label);
+  }
   const clearTimers = (room) => { for (const k in room.timers) { clearTimeout(room.timers[k]); clearInterval(room.timers[k]); } };
 
   function handleConnection(ws) {
@@ -66,11 +78,11 @@ function makeKit(opts) {
         let p = r.players.find((x) => x.id === pid);
         if (p) {
           if (p.ws && p.ws !== ws) try { p.ws.close(); } catch {}
-          p.ws = ws; p.connected = true; p.name = name;
+          p.ws = ws; p.connected = true; p.name = name; p.uid = cleanUid(msg.uid, pid);
           if (!r.hostId || !r.players.some((x) => x.id === r.hostId && !x.bot && x.connected)) r.hostId = p.id; // rejoining player takes over an empty host seat
         } else if ((r.status === 'lobby' || opts.joinMidGame) && r.players.length < maxPlayers) {
           const avatar = typeof msg.avatar === 'string' && hub.avatars.includes(msg.avatar) && !r.players.some((x) => x.avatar === msg.avatar) ? msg.avatar : hub.avatars.find((a) => !r.players.some((x) => x.avatar === a));
-          p = { id: pid, name, avatar, color: freeColor(r), bot: false, connected: true, ws, score: 0, ...(newPlayer ? newPlayer(r) : {}) };
+          p = { id: pid, uid: cleanUid(msg.uid, pid), name, avatar, color: freeColor(r), bot: false, connected: true, ws, score: 0, ...(newPlayer ? newPlayer(r) : {}) };
           r.players.push(p);
           if (!r.hostId) r.hostId = pid;
           addLog(r, { kind: 'info', text: `${name} joined.` });
@@ -117,7 +129,7 @@ function makeKit(opts) {
   }, 30 * 1000);
 
   return {
-    send, broadcast, broadcastRaw, addLog, addBot, clearTimers, rooms,
+    send, broadcast, broadcastRaw, addLog, addBot, clearTimers, rooms, report, placesByScore,
     module: { id: gameId, init(h) { hub = h; }, handleConnection },
   };
 }

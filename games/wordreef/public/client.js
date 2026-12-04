@@ -111,6 +111,8 @@
   const urlRoom = (params.get('room') || '').toUpperCase();
   const myName = () => store.get('wordreef.name', sessionStorage) || store.get('arcade.name') || store.get('wordreef.name') || '';
   const myAvatar = () => store.get('arcade.avatar') || '';
+  // permanent per-browser player ID for the leaderboard (a tab can override it for testing)
+  const myUid = () => { let u = store.get('arcade.tabuid', sessionStorage) || store.get('arcade.uid'); if (!u) { u = 'u' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); store.set('arcade.uid', u); } return u; };
   $('nameInput').value = myName();
   if (urlRoom) { $('codeInput').value = urlRoom; $('joinBtn').classList.add('primary'); }
   $('codeInput').addEventListener('input', (e) => (e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '')));
@@ -119,20 +121,20 @@
     if (!n) { $('nameInput').focus(); toast('Type your name first', true); return null; }
     store.set('wordreef.name', n); store.set('wordreef.name', n, sessionStorage); return n;
   }
-  $('createBtn').onclick = () => { const name = getName(); if (name) connect({ type: 'create', name, pid, avatar: myAvatar() }); };
+  $('createBtn').onclick = () => { const name = getName(); if (name) connect({ type: 'create', name, pid, avatar: myAvatar(), uid: myUid() }); };
   $('joinBtn').onclick = () => {
     const name = getName(); const code = $('codeInput').value.trim();
     if (!name) return; if (code.length !== 4) return toast('Room codes are 4 letters', true);
-    connect({ type: 'join', code, name, pid, avatar: myAvatar() });
+    connect({ type: 'join', code, name, pid, avatar: myAvatar(), uid: myUid() });
   };
   $('codeInput').addEventListener('keydown', (e) => e.key === 'Enter' && $('joinBtn').click());
   $('nameInput').addEventListener('keydown', (e) => e.key === 'Enter' && (urlRoom ? $('joinBtn') : $('createBtn')).click());
   // auto-rejoin after a refresh in the same tab
   const rejoin = store.get('wordreef.room', sessionStorage);
-  if (rejoin && (!urlRoom || urlRoom === rejoin) && myName()) setTimeout(() => connect({ type: 'join', code: rejoin, name: myName(), pid, avatar: myAvatar() }), 0);
+  if (rejoin && (!urlRoom || urlRoom === rejoin) && myName()) setTimeout(() => connect({ type: 'join', code: rejoin, name: myName(), pid, avatar: myAvatar(), uid: myUid() }), 0);
   // arriving from the arcade hub: ?new=1 creates a room, ?room=CODE joins it straight away
-  else if (urlRoom && myName()) setTimeout(() => connect({ type: 'join', code: urlRoom, name: myName(), pid, avatar: myAvatar() }), 0);
-  else if (params.get('new') && myName()) setTimeout(() => connect({ type: 'create', name: myName(), pid, avatar: myAvatar() }), 0);
+  else if (urlRoom && myName()) setTimeout(() => connect({ type: 'join', code: urlRoom, name: myName(), pid, avatar: myAvatar(), uid: myUid() }), 0);
+  else if (params.get('new') && myName()) setTimeout(() => connect({ type: 'create', name: myName(), pid, avatar: myAvatar(), uid: myUid() }), 0);
 
   // ---------- socket ----------
   function connect(msg) {
@@ -144,7 +146,7 @@
     ws.onclose = () => {
       if (!S) return;
       toast('Connection lost — reconnecting…', true);
-      setTimeout(() => connect({ type: 'join', code: S.code, name: myName() || 'Diver', pid, avatar: myAvatar() }), Math.min(5000, 500 * ++retry));
+      setTimeout(() => connect({ type: 'join', code: S.code, name: myName() || 'Diver', pid, avatar: myAvatar(), uid: myUid() }), Math.min(5000, 500 * ++retry));
     };
   }
   const sendMsg = (m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));

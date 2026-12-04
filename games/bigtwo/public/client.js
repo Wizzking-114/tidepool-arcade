@@ -16,6 +16,8 @@
   if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 12); store.set('bigtwo.pid', pid, sessionStorage); }
   const myName = () => store.get('arcade.tabname', sessionStorage) || store.get('arcade.name') || '';
   const myAvatar = () => store.get('arcade.avatar') || '';
+  // permanent per-browser player ID for the leaderboard (a tab can override it for testing)
+  const myUid = () => { let u = store.get('arcade.tabuid', sessionStorage) || store.get('arcade.uid'); if (!u) { u = 'u' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); store.set('arcade.uid', u); } return u; };
 
   let ws = null, S = null, offset = 0, joinMsg = null, retry = 0;
   const selected = new Set();
@@ -99,20 +101,20 @@
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/bigtwo');
     ws.onopen = () => { retry = 0; ws.send(JSON.stringify(joinMsg)); };
     ws.onmessage = (e) => onMessage(JSON.parse(e.data));
-    ws.onclose = () => { if (!S) return; toast('Connection lost — reconnecting…', true); setTimeout(() => connect({ type: 'join', code: S.code, name: myName() || 'Player', pid, avatar: myAvatar() }), Math.min(5000, 500 * ++retry)); };
+    ws.onclose = () => { if (!S) return; toast('Connection lost — reconnecting…', true); setTimeout(() => connect({ type: 'join', code: S.code, name: myName() || 'Player', pid, avatar: myAvatar(), uid: myUid() }), Math.min(5000, 500 * ++retry)); };
   }
   const sendMsg = (m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
   function showLanding() { $('landing').classList.remove('hidden'); $('nameInput').value = myName(); if (urlRoom) $('codeInput').value = urlRoom; }
   const rejoin = store.get('bigtwo.room', sessionStorage);
   setTimeout(() => {
-    if (rejoin && (!urlRoom || urlRoom === rejoin) && myName()) connect({ type: 'join', code: rejoin, name: myName(), pid, avatar: myAvatar() });
-    else if (urlRoom && myName()) connect({ type: 'join', code: urlRoom, name: myName(), pid, avatar: myAvatar() });
-    else if (params.get('new') && myName()) connect({ type: 'create', name: myName(), pid, avatar: myAvatar() });
+    if (rejoin && (!urlRoom || urlRoom === rejoin) && myName()) connect({ type: 'join', code: rejoin, name: myName(), pid, avatar: myAvatar(), uid: myUid() });
+    else if (urlRoom && myName()) connect({ type: 'join', code: urlRoom, name: myName(), pid, avatar: myAvatar(), uid: myUid() });
+    else if (params.get('new') && myName()) connect({ type: 'create', name: myName(), pid, avatar: myAvatar(), uid: myUid() });
     else showLanding();
   }, 0);
   const takeName = () => { const n = $('nameInput').value.trim(); if (!n) { toast('Type your name first', true); return null; } store.set('arcade.name', n); return n; };
-  $('createBtn').onclick = () => { const n = takeName(); if (n) connect({ type: 'create', name: n, pid, avatar: myAvatar() }); };
-  $('joinBtn').onclick = () => { const n = takeName(); const c = $('codeInput').value.trim().toUpperCase(); if (n && c.length === 4) connect({ type: 'join', code: c, name: n, pid, avatar: myAvatar() }); };
+  $('createBtn').onclick = () => { const n = takeName(); if (n) connect({ type: 'create', name: n, pid, avatar: myAvatar(), uid: myUid() }); };
+  $('joinBtn').onclick = () => { const n = takeName(); const c = $('codeInput').value.trim().toUpperCase(); if (n && c.length === 4) connect({ type: 'join', code: c, name: n, pid, avatar: myAvatar(), uid: myUid() }); };
 
   function onMessage(m) {
     switch (m.type) {

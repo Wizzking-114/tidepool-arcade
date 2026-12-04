@@ -223,6 +223,7 @@ function endGame(room) {
   room.status = 'ended'; room.phase = null; room.drawerId = null;
   const best = Math.max(...room.players.map((p) => p.score));
   room.winnerIds = room.players.filter((p) => p.score === best).map((p) => p.id);
+  kit.report(room, kit.placesByScore(room.players), `${room.settings.rounds} rounds`);
   sys(room, `🏆 ${room.players.filter((p) => room.winnerIds.includes(p.id)).map((p) => p.name).join(' & ')} wins with ${best} points!`);
   kit.broadcast(room);
 }

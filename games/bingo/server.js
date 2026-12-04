@@ -156,6 +156,7 @@ function endRound(room, winner) {
     room.status = 'ended';
     const best = Math.max(...room.players.map((x) => x.score));
     room.winnerIds = room.players.filter((x) => x.score === best).map((x) => x.id);
+    kit.report(room, kit.placesByScore(room.players), `${room.maxRounds} round${room.maxRounds === 1 ? "" : "s"}`);
     kit.addLog(room, { kind: 'win', text: `👑 ${room.players.filter((x) => room.winnerIds.includes(x.id)).map((x) => x.name).join(' & ')} wins Reef Bingo with ${best}!` });
   } else {
     room.status = 'roundEnd';

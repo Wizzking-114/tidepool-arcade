@@ -247,6 +247,7 @@ function checkWin(room) {
   kit.clearTimers(room);
   room.winner = winner; room.status = 'ended'; room.phase = 'over';
   for (const p of room.players) if (ROLES[p.role].team === winner) p.score += 1;
+  kit.report(room, room.players.map((p) => (ROLES[p.role].team === winner ? { p, place: 1, won: true } : { p, won: false })), winner === 'fish' ? 'Fish win' : 'Sharks win');
   narrate(room, winner === 'fish' ? '🐟 Every shark has been caught — the FISH win!' : '🦈 The sharks now rule the reef — SHARKS win!');
   kit.broadcastRaw(room, { type: 'gameOver', winner });
   kit.broadcast(room);

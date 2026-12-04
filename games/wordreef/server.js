@@ -1,5 +1,6 @@
 // Wordreef — game module for the arcade hub: rooms, turns, word checking and scoring.
 'use strict';
+const cleanUid = (u, fallback) => (typeof u === 'string' && /^[a-z0-9]{6,40}$/i.test(u) ? u : fallback);
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -19,6 +20,12 @@ console.log(`Dictionary: ${DICT.size} words`);
 const rooms = new Map();
 const COLORS = ['#ff7a8a', '#4fd1c5', '#f6c453', '#9f7aea', '#63b3ed', '#f6ad55', '#68d391', '#f687b3'];
 const AVATARS = ['🐠', '🐙', '🐢', '🦀', '🐡', '🦑', '🐬', '🦞'];
+
+function leaderboardPlaces(players) {
+  const sorted = players.slice().sort((a, b) => b.score - a.score);
+  let place = 0, last = null;
+  return sorted.map((p, i) => { if (p.score !== last) { place = i + 1; last = p.score; } return { uid: p.uid, name: p.name, avatar: p.avatar, bot: !!p.bot, place, score: p.score }; });
+}
 
 function newCode() { return hub.newCode(); }
 
@@ -439,12 +446,14 @@ function finishGame(room, finisher, result) {
     room.awards = computeAwards(room);
     if (room.result === 'victory') {
       room.bossWins.add(b.kind);
+      if (hub.report) hub.report('wordreef', room.players.map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, place: 1, won: true, score: p.score })), `Beat ${b.name}`);
       room.winnerIds = room.players.map((p) => p.id);
       addLog(room, { kind: 'win', text: `🏆 The divers defeated ${b.name} in round ${room.round}!` });
       const next = Object.entries(Rules.BOSSES).find(([, d]) => d.unlock === b.kind);
       if (next) addLog(room, { kind: 'info', text: `🔓 ${next[1].icon} ${next[1].name} is now unlocked!` });
     } else {
       room.winnerIds = [];
+      if (hub.report) hub.report('wordreef', room.players.map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, won: false, score: p.score })), `Lost to ${b.name}`);
       addLog(room, { kind: 'win', text: `💀 ${b.name} wins… it still had ${b.hp} HP.` });
     }
     broadcast(room);
@@ -470,6 +479,7 @@ function finishGame(room, finisher, result) {
   room.awards = computeAwards(room);
   const best = Math.max(...room.players.map((p) => p.score));
   room.winnerIds = room.players.filter((p) => p.score === best).map((p) => p.id);
+  if (hub.report) hub.report('wordreef', leaderboardPlaces(room.players), 'Versus');
   addLog(room, { kind: 'win', text: `🏆 ${room.players.filter((p) => room.winnerIds.includes(p.id)).map((p) => p.name).join(' & ')} wins with ${best}!` });
   broadcast(room);
 }
@@ -579,14 +589,14 @@ function handleConnection(ws) {
         let p = r.players.find((x) => x.id === pid);
         if (p) {
           if (p.ws && p.ws !== ws) try { p.ws.close(); } catch {}
-          p.ws = ws; p.connected = true; p.name = name;
+          p.ws = ws; p.connected = true; p.name = name; p.uid = cleanUid(msg.uid, pid);
           if (!r.hostId || !r.players.some((x) => x.id === r.hostId && !x.bot && x.connected)) r.hostId = p.id; // rejoining player takes over an empty host seat
         } else if (r.status === 'lobby' && r.players.length < Rules.MAX_PLAYERS) {
           const i = r.players.length;
           const usedColors = new Set(r.players.map((x) => x.color));
           const ci = COLORS.findIndex((c) => !usedColors.has(c));
           const wanted = typeof msg.avatar === 'string' && hub.avatars.includes(msg.avatar) && !r.players.some((x) => x.avatar === msg.avatar) ? msg.avatar : AVATARS[ci];
-          p = { id: pid, name, color: COLORS[ci], avatar: wanted, score: 0, rack: [], connected: true, ws, streak: 0, lastGain: null, powers: [], riptide: false };
+          p = { id: pid, uid: cleanUid(msg.uid, pid), name, color: COLORS[ci], avatar: wanted, score: 0, rack: [], connected: true, ws, streak: 0, lastGain: null, powers: [], riptide: false };
           r.players.push(p);
           if (!r.hostId) r.hostId = pid;
           addLog(r, { kind: 'info', text: `${name} dived in.` });

@@ -14,6 +14,7 @@
 
   <header class="top">
     <a class="brand" href="/"><span class="brand-ic">🕹️</span><span class="brand-t">TIDEPOOL <b>ARCADE</b></span></a>
+    <a href="#leaderboard" class="lb-jump" title="Jump to the leaderboard">🏆 <span>Leaderboard</span></a>
     <button id="profileChip" class="profile-chip" title="Edit your profile"><span id="chipAv" class="chip-av">🐠</span><span id="chipName">Set your name</span><span class="chip-edit">✎</span></button>
   </header>
 
@@ -31,6 +32,23 @@
     <section>
       <div class="sec-head"><h2>Games</h2></div>
       <div id="gameGrid" class="game-grid"></div>
+    </section>
+
+    <section id="leaderboard" class="lb-sec">
+      <div class="sec-head lb-head">
+        <h2>🏆 Leaderboard</h2><span class="live-dot" title="Updates live"></span>
+        <div id="lbPeriod" class="seg"><button data-p="week" class="on">This week</button><button data-p="all">All time</button></div>
+      </div>
+      <div id="lbGames" class="lb-games"></div>
+      <div class="lb-wrap">
+        <div class="lb-main">
+          <div id="lbPodium" class="podium"></div>
+          <ol id="lbList" class="lb-list"></ol>
+          <div id="lbMe" class="lb-me hidden"></div>
+          <p class="lb-note">1st place +10 · 2nd +5 · 3rd +3 · every game played +1. Only games with <b>2+ real players</b> count — no farming bots! <span id="lbStore"></span></p>
+        </div>
+        <aside class="lb-recent"><h3>Latest results</h3><ol id="lbRecent"></ol></aside>
+      </div>
     </section>
 
     <section>

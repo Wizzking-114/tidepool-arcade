@@ -234,6 +234,7 @@ function endRound(room, winner) {
     room.status = 'ended';
     const best = Math.max(...room.players.map((p) => p.score));
     room.winnerIds = room.players.filter((p) => p.score === best).map((p) => p.id);
+    kit.report(room, kit.placesByScore(room.players), `${room.maxRounds} round${room.maxRounds === 1 ? "" : "s"}`);
     kit.addLog(room, { kind: 'win', text: `👑 ${room.players.filter((p) => room.winnerIds.includes(p.id)).map((p) => p.name).join(' & ')} wins Splash! with ${best}` });
   } else {
     room.status = 'roundEnd';
