@@ -414,3 +414,18 @@ body[data-back="mint"] .card .cback, body[data-back="mint"] .cb, body[data-back=
 .seat.top { top: 1%; transform: translate(-50%, 0); }
 .seat.top .bubble { top: auto; bottom: -30px; }
 .seat.top .bubble::after { bottom: auto; top: -5px; border-top-color: transparent; border-bottom: 6px solid #fff; }
+
+/* twist reminder above the hand */
+.twist-strip { width: min(640px, 100%); padding: 6px 12px; border-radius: 12px; background: rgba(10,6,20,.7); border: 1px solid rgba(255,209,102,.45); font-size: 13px; font-weight: 700; color: var(--text); display: flex; flex-direction: column; gap: 5px; text-align: center; }
+.twist-strip b { color: var(--gold); }
+.twist-strip .ts-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.twist-strip .ts-ic { font-size: 18px; }
+.twist-strip.rev { background: linear-gradient(90deg, rgba(107,47,184,.85), rgba(42,16,80,.9)); border-color: #c99bff; box-shadow: 0 0 22px rgba(201,155,255,.45); animation: revGlow 1.6s ease-in-out infinite alternate; }
+.twist-strip.rev b { color: #f3d6ff; }
+@keyframes revGlow { to { box-shadow: 0 0 34px rgba(201,155,255,.8); } }
+.ladder { display: flex; align-items: center; justify-content: center; gap: 3px; flex-wrap: wrap; }
+.ladder i { font-style: normal; font-family: 'Fredoka'; font-weight: 700; font-size: 13px; min-width: 24px; padding: 2px 4px; border-radius: 6px; background: rgba(255,255,255,.12); }
+.ladder i.top { background: #ffd166; color: #4a2600; box-shadow: 0 0 10px #ffd166; }
+.ladder i.bottom { background: rgba(255,255,255,.05); color: var(--muted); }
+.ladder .end { font-size: 10px; font-weight: 800; letter-spacing: .1em; color: #e3d0ff; }
+@media (max-width: 640px) { .twist-strip { font-size: 12px; } .ladder i { min-width: 18px; font-size: 11px; padding: 1px 3px; } }

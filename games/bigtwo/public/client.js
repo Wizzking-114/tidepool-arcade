@@ -429,7 +429,8 @@
       const hot = (t === 'straightflush' || t === 'four') && !dead;
       html += `<button class="chip${five ? ' five' : ''}${hot ? ' hot' : ''}${t === 'royalflush' ? ' royal' : ''}${dead ? ' dead' : ''}" data-t="${t}" title="${dead ? 'None of these beat the table' : 'Tap to pick one'}">${CHIP[t]} <b>×${myTurn() && needN ? legal.length : list.length}</b></button>`;
     }
-    $('chips').innerHTML = html || (S.hand.length ? '<span class="chip dead">Only singles in hand</span>' : '');
+    const need = myTurn() && needN === 1 ? 'Beat it with a higher single — or pass' : myTurn() && needN ? 'No hand of that size beats it — pass?' : 'Only singles in hand';
+    $('chips').innerHTML = html || (S.hand.length ? `<span class="chip dead">${need}</span>` : '');
   }
   $('chips').addEventListener('click', (e) => {
     const b = e.target.closest('.chip[data-t]'); if (!b || b.classList.contains('dead')) return;
@@ -456,7 +457,7 @@
     else if (!combo) txt = '<span class="no">Not a valid hand</span>';
     else if (S.startCard != null && !sel.includes(S.startCard)) txt = `<span class="no">${combo.name} — must include ${B.label(S.startCard)}</span>`;
     else if (!lead && S.table && combo.n !== S.table.n && !combo.bomb) txt = `<span class="no">${combo.name} — need ${S.table.n} card${S.table.n > 1 ? 's' : ''}</span>`;
-    else if (!lead && S.table && !B.beats(combo, S.table)) txt = `<span class="no">${combo.name} doesn't beat ${S.table.name}</span>`;
+    else if (!lead && S.table && !B.beats(combo, S.table)) txt = `<span class="no">${combo.name} doesn't beat ${S.table.name}${REV() ? ' — Revolution round: 3 is the highest card!' : ''}</span>`;
     else { ok = true; txt = `<span class="ok">${combo.bomb && !lead && S.table && S.table.n !== 5 ? '💣 BOMB! ' : ''}${combo.name} ✓</span>`; }
     $('preview').innerHTML = txt;
     $('playBtn').disabled = !mt || !ok;
@@ -583,13 +584,33 @@
     if (on) $('twistBadge').innerHTML = `<span class="tb-ic">${t.icon}</span><span><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span>`;
     $('dirRing').classList.toggle('hidden', !(on && S.dir === -1));
     document.querySelector('.felt').classList.toggle('rev', !!(on && t.kind === 'revolution'));
+    // a reminder right above everyone's hand, so nobody misses the twist (esp. on phones)
+    const strip = $('twistStrip');
+    const show = on && t.kind !== 'classic';
+    strip.classList.toggle('hidden', !show);
+    strip.classList.toggle('rev', !!(show && t.kind === 'revolution'));
+    if (show) {
+      const key = t.kind + ':' + (t.suit ?? '');
+      if (strip._k !== key) {
+        strip._k = key;
+        const ladder = t.kind === 'revolution'
+          ? `<div class="ladder"><span class="end">LOW</span>${['2', 'A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3'].map((r) => `<i class="${r === '3' ? 'top' : r === '2' ? 'bottom' : ''}">${r}</i>`).join('')}<span class="end">HIGH</span></div>`
+          : '';
+        const msg = t.kind === 'revolution' ? '<b>REVOLUTION:</b> 3 is the HIGHEST card, 2 is the LOWEST. Suits stay ♦ &lt; ♣ &lt; ♥ &lt; ♠.' : `<b>${esc(t.name)}:</b> ${esc(t.desc)}`;
+        strip.innerHTML = `<div class="ts-row"><span class="ts-ic">${t.icon}</span><span>${msg}</span></div>${ladder}`;
+      }
+    }
   }
   function twistReveal(t) {
     const fx = $('fx');
     const el = document.createElement('div');
     el.className = 'twist-card tw-' + t.kind;
     el.innerHTML = `<div class="tc-inner"><div class="tc-back">🎴</div><div class="tc-front"><div class="tc-k">Round ${S.round} twist</div><div class="tc-ic">${t.icon}</div><div class="tc-n">${esc(t.name)}</div><div class="tc-d">${esc(t.desc)}</div></div></div>`;
-    fx.appendChild(el); setTimeout(() => el.remove(), 3600);
+    // Revolution turns the whole game upside down, so it stays on screen longer
+    const life = t.kind === 'revolution' ? 6000 : 3600;
+    el.style.animationDuration = life + 'ms';
+    fx.appendChild(el); setTimeout(() => el.remove(), life);
+    if (t.kind === 'revolution') toast('🔁 Revolution! 3 is HIGH and 2 is LOW this round.');
     chord([392, 523, 659], 0.25, 'triangle', 0.08, 0.08); setTimeout(() => noise(0.15, 2000, 0.2), 500);
   }
   function renderMissions() {

@@ -171,7 +171,7 @@ function doPlay(room, p, cards) {
   const lead = leadingFor(room, p);
   if (!lead) {
     if (combo.n !== room.table.n && !combo.bomb) return `You must play ${room.table.n} card${room.table.n > 1 ? 's' : ''} (${room.table.name.toLowerCase().includes('pair') ? 'a pair' : room.table.n === 5 ? 'a five-card hand' : room.table.n === 3 ? 'a triple' : 'a single'}).`;
-    if (!B.beats(combo, room.table)) return `That doesn't beat ${room.table.name}.`;
+    if (!B.beats(combo, room.table)) return `That doesn't beat ${room.table.name}.${rev(room) ? ' It\'s a Revolution round — 3 is the highest card and 2 is the lowest!' : ''}`;
   }
   const prevTable = room.table;
   const bombed = combo.bomb && prevTable && prevTable.pid !== p.id;
