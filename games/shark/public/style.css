@@ -157,3 +157,6 @@ body.night .tok:not(.me):not(.pickable):not(.dead) .bub { filter: brightness(.6)
   .top { flex-wrap: wrap; } .phase-pill { order: 3; flex-basis: 100%; justify-content: center; }
   .brand { font-size: 15px; }
 }
+
+/* phone: never let decorations widen the page */
+html, body { overflow-x: clip; }

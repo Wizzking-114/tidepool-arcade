@@ -88,3 +88,17 @@ button { font-family: inherit; }
   .hud { width: 84px; gap: 6px; } .box { padding: 6px 8px; } .box b { font-size: 16px; } .box.keys { display: none; }
   .room .lbl { display: none; } .brand { font-size: 16px; }
 }
+/* phone: fit HUD + well + HUD inside the screen width, leave room for the touch pad */
+html, body { overflow-x: clip; }
+@media (max-width: 640px) {
+  .game { padding: 8px; gap: 8px; }
+  .play { gap: 6px; padding-top: 0; }
+  .hud { width: 60px; gap: 5px; }
+  .box { padding: 5px 6px; border-radius: 10px; }
+  .box .lbl { font-size: 9px; letter-spacing: .06em; }
+  .box b { font-size: 15px; }
+  .box.next canvas { width: 100%; height: auto; margin-top: 2px; }
+  #well { width: min(calc(100vw - 150px), calc((100svh - 300px) * 300 / 650)); max-height: none; border-radius: 14px; }
+  .touch { padding: 0; gap: 6px; }
+  .touch button { height: 52px; }
+}

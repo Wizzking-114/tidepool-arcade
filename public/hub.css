@@ -177,3 +177,6 @@ button, input { font-family: inherit; }
 html { scroll-behavior: smooth; }
 .lb-sec { scroll-margin-top: 80px; }
 @media (max-width: 640px) { .lb-jump span { display: none; } .lb-jump { padding: 8px 10px; } }
+
+/* phone: show the whole "ROOM CODE" hint */
+.join input::placeholder { letter-spacing: .12em; font-size: .85em; }

@@ -136,3 +136,20 @@ button { font-family: inherit; }
 
 @media (max-width: 1050px) { .main { grid-template-columns: 1fr; } .caller { flex-direction: row; flex-wrap: wrap; justify-content: center; } .side { order: 3; } }
 @media (max-width: 640px) { .machine { width: 130px; height: 130px; } .tube { width: 110px; height: 110px; } .ball { width: 84px; height: 84px; } .ball .bn { font-size: 30px; } .bhead div { font-size: 22px; } .bgrid, .bhead { gap: 5px; } .claim { font-size: 22px; padding: 10px 24px; } .room .lbl, .stats .lbl { display: none; } }
+/* phone: compact caller strip so the card + CORAL! button fit on one screen */
+html, body { overflow-x: clip; }
+@media (max-width: 640px) {
+  .main { gap: 8px; }
+  .caller { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 14px; padding: 8px 12px; }
+  .machine { width: 92px; height: 92px; flex: none; }
+  .tube { width: 78px; height: 78px; }
+  .ball { width: 60px; height: 60px; }
+  .ball .bl { font-size: 13px; } .ball .bn { font-size: 22px; } .ball.empty .bl { font-size: 26px; }
+  .history { display: none; }
+  .pattern { width: auto; flex-direction: row; gap: 10px; text-align: left; }
+  .pt-head { display: flex; flex-direction: column; }
+  .pat-grid { grid-template-columns: repeat(5, 12px); gap: 2px; } .pat-grid i { width: 12px; height: 12px; border-radius: 3px; }
+  .pt-desc { display: none; }
+  .card-area { gap: 8px; padding-top: 0; }
+  .top { padding: 6px 10px; gap: 6px; }
+}

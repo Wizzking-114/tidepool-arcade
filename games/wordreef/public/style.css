@@ -566,3 +566,6 @@ body.bitten #game { animation: bitten .5s; }
 .arcade-btn:hover { transform: translateY(-2px); background: rgba(255,255,255,.16); }
 .back-arcade { text-align: center; color: var(--aqua); font-weight: 800; font-size: 14px; text-decoration: none; margin-top: -6px; }
 .back-arcade:hover { text-decoration: underline; }
+
+/* phone: never let decorations widen the page */
+html, body { overflow-x: clip; }

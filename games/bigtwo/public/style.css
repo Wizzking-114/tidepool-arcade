@@ -429,3 +429,17 @@ body[data-back="mint"] .card .cback, body[data-back="mint"] .cb, body[data-back=
 .ladder i.bottom { background: rgba(255,255,255,.05); color: var(--muted); }
 .ladder .end { font-size: 10px; font-weight: 800; letter-spacing: .1em; color: #e3d0ff; }
 @media (max-width: 640px) { .twist-strip { font-size: 12px; } .ladder i { min-width: 18px; font-size: 11px; padding: 1px 3px; } }
+/* phone: keep the top bar on one line (5 buttons + code) */
+@media (max-width: 640px) {
+  .top { gap: 6px; padding: 6px 8px; }
+  .room, .stats { gap: 4px; }
+  .stats .btn.tiny { padding: 5px 7px; }
+}
+@media (max-width: 460px) {
+  .brand { font-size: 0; gap: 0; letter-spacing: 0; }
+  .brand .arcade-btn { font-size: 18px; }
+  .top .code { font-size: 15px; letter-spacing: .08em; }
+}
+/* stop wide decor (turn spotlight, confetti) from zooming phones out */
+html, body { overflow-x: clip; }
+.felt { overflow: clip; overflow-clip-margin: 40px; }
