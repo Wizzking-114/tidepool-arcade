@@ -72,17 +72,19 @@ function makeKit(opts) {
           r = rooms.get(String(msg.code || '').toUpperCase());
           if (!r) return send(ws, { type: 'error', msg: 'Room not found. Check the code?', fatal: true });
         }
-        const name = String(msg.name || '').replace(/[<>]/g, '').trim().slice(0, 16) || 'Player';
+        const who = hub.identify ? hub.identify(msg, null) : { uid: null, name: null, avatar: null };
+        if (who.avatar) msg.avatar = who.avatar;
+        const name = who.name || String(msg.name || '').replace(/[<>]/g, '').trim().slice(0, 16) || 'Player';
         const pid = typeof msg.pid === 'string' && msg.pid.length <= 40 ? msg.pid : crypto.randomUUID();
         ws.room = r; ws.pid = pid;
         let p = r.players.find((x) => x.id === pid);
         if (p) {
           if (p.ws && p.ws !== ws) try { p.ws.close(); } catch {}
-          p.ws = ws; p.connected = true; p.name = name; p.uid = cleanUid(msg.uid, pid);
+          p.ws = ws; p.connected = true; p.name = name; p.uid = (who.uid || pid);
           if (!r.hostId || !r.players.some((x) => x.id === r.hostId && !x.bot && x.connected)) r.hostId = p.id; // rejoining player takes over an empty host seat
         } else if ((r.status === 'lobby' || opts.joinMidGame) && r.players.length < maxPlayers) {
           const avatar = typeof msg.avatar === 'string' && hub.avatars.includes(msg.avatar) && !r.players.some((x) => x.avatar === msg.avatar) ? msg.avatar : hub.avatars.find((a) => !r.players.some((x) => x.avatar === a));
-          p = { id: pid, uid: cleanUid(msg.uid, pid), name, avatar, color: freeColor(r), bot: false, connected: true, ws, score: 0, ...(newPlayer ? newPlayer(r) : {}) };
+          p = { id: pid, uid: (who.uid || pid), name, avatar, color: freeColor(r), bot: false, connected: true, ws, score: 0, ...(newPlayer ? newPlayer(r) : {}) };
           r.players.push(p);
           if (!r.hostId) r.hostId = pid;
           addLog(r, { kind: 'info', text: `${name} joined.` });

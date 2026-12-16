@@ -29,6 +29,37 @@
       <div id="joinErr" class="join-err"></div>
     </section>
 
+    <section id="reef" class="reef-sec">
+      <div class="sec-head"><h2>🐚 Your Reef</h2><span id="reefGuest" class="reef-guest hidden">Playing as a guest — <button id="reefSignIn" class="linkish">sign in</button> to keep your progress on any device.</span></div>
+      <div class="reef-grid">
+        <div class="reef-card level-card">
+          <div class="lv-top">
+            <div id="lvBadge" class="lv-badge">1</div>
+            <div class="lv-info"><div id="lvTitle" class="lv-title">Plankton</div><div id="lvNext" class="lv-next">50 XP to level 2</div></div>
+            <div class="shells" title="Shells — earned by playing. Spend them on cosmetics soon!"><span>🐚</span><b id="shellCount">0</b></div>
+          </div>
+          <div class="xpbar"><div id="xpFill" class="xpfill"></div></div>
+          <div class="streak-row">
+            <div id="streakBox" class="streak"><span class="fl">🔥</span><b id="streakN">0</b><span id="streakLbl">day streak</span></div>
+            <div id="streakNote" class="streak-note"></div>
+          </div>
+          <div class="earn-note">Every match: +5 🐚 · win +10 · 2nd +6 · 3rd +3 · with friends +5</div>
+        </div>
+        <div class="reef-card tides-card">
+          <div class="card-head"><h3>🌊 Today's Tides</h3><span id="tidesReset" class="muted small"></span></div>
+          <ol id="missionList" class="missions"></ol>
+          <div id="tidesBonus" class="tides-bonus"></div>
+        </div>
+        <div class="reef-card cup-card">
+          <div class="card-head"><h3>🏆 Reef Cup</h3><span id="cupEnds" class="muted small"></span></div>
+          <p class="small muted cup-sub">Top 3 on this week's leaderboard win trophies: 🏆 +200 🐚 · 🥈 +100 · 🥉 +50</p>
+          <div id="cupLeaders" class="cup-list"></div>
+          <div id="cupLast" class="cup-last"></div>
+          <div id="myTrophies" class="my-trophies"></div>
+        </div>
+      </div>
+    </section>
+
     <section>
       <div class="sec-head"><h2>Games</h2></div>
       <div id="gameGrid" class="game-grid"></div>
@@ -37,7 +68,7 @@
     <section id="leaderboard" class="lb-sec">
       <div class="sec-head lb-head">
         <h2>🏆 Leaderboard</h2><span class="live-dot" title="Updates live"></span>
-        <div id="lbPeriod" class="seg"><button data-p="week" class="on">This week</button><button data-p="all">All time</button></div>
+        <div id="lbPeriod" class="seg"><button data-p="week" class="on">Reef Cup (this week)</button><button data-p="all">All time</button></div>
       </div>
       <div id="lbGames" class="lb-games"></div>
       <div class="lb-wrap">
@@ -61,10 +92,25 @@
 
   <div id="profileModal" class="modal hidden">
     <div class="modal-card">
-      <h3>Who's playing?</h3>
-      <label class="field"><span>Your name</span><input id="nameInput" maxlength="16" placeholder="e.g. Aqil" /></label>
+      <h3 id="profTitle">Who's playing?</h3>
       <div class="field"><span>Pick an avatar</span><div id="avatarGrid" class="avatar-grid"></div></div>
-      <button id="saveProfile" class="btn primary wide">Let's play</button>
+      <div id="signedOut">
+        <form id="accForm" class="acc-box" autocomplete="on">
+          <div class="acc-head">🔐 <b>Your account</b> <span>— keeps your name &amp; leaderboard stats on any device</span></div>
+          <label class="field"><span>Username</span><input id="accName" name="username" maxlength="16" autocomplete="username" placeholder="3–16 letters or numbers" /></label>
+          <label class="field"><span>Password</span><input id="accPass" name="password" type="password" maxlength="100" autocomplete="current-password" placeholder="at least 6 characters" /></label>
+          <div id="accMsg" class="acc-msg"></div>
+          <div class="acc-btns"><button id="loginBtn" class="btn primary" type="submit">Sign in</button><button id="registerBtn" class="btn" type="button">Create account</button></div>
+        </form>
+        <div class="or-line"><span>or play as a guest</span></div>
+        <label class="field"><span>Guest name</span><input id="nameInput" maxlength="16" placeholder="e.g. Aqil" /></label>
+        <button id="saveProfile" class="btn wide">Play as guest</button>
+      </div>
+      <div id="signedIn" class="hidden">
+        <p class="acc-ok">✓ Signed in — your wins and points are saved to your account.</p>
+        <button id="doneProfile" class="btn primary wide">Let's play</button>
+        <button id="logoutBtn" class="btn wide">Sign out</button>
+      </div>
     </div>
   </div>
 

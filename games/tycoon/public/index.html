@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reef Tycoon · Tidepool Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏝️</text></svg>" />
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+  <section class="game">
+    <header class="top panel">
+      <div class="brand"><a class="arcade-btn" href="/" title="Back to the arcade">🕹️</a>🏝️ <span>REEF <b>TYCOON</b></span></div>
+      <div class="room"><span class="lbl">Room</span><span id="roomCode" class="code">----</span><button id="copyBtn" class="btn tiny">Copy link</button></div>
+      <div class="stats"><span class="lbl">Round</span><span id="roundNum" class="num">–</span><button id="muteBtn" class="btn tiny">🔊</button></div>
+    </header>
+
+    <div class="main">
+      <div class="board-col">
+        <div class="board-wrap">
+          <div id="board" class="board"></div>
+          <div id="tokens" class="tokens"></div>
+          <div class="center">
+            <div class="c-title">REEF <b>TYCOON</b></div>
+            <div id="turnText" class="turn-text"></div>
+            <div class="dice"><div id="die1" class="die"></div><div id="die2" class="die"></div></div>
+            <div id="cardBox" class="card-box hidden"></div>
+            <div id="actions" class="c-actions"></div>
+            <div class="timer"><div id="timerFill" class="timer-fill"></div></div>
+            <div id="potLine" class="pot-line"></div>
+          </div>
+          <div id="banner" class="banner"></div>
+
+          <div id="lobby" class="lobby panel hidden">
+            <div class="kicker">The reef is for sale</div>
+            <div id="lobbyCode" class="lobby-code"></div>
+            <button id="lobbyCopy" class="btn">🔗 Copy invite link</button>
+            <div id="lobbySeats" class="lobby-seats"></div>
+            <div class="opt"><span>Game length</span><div id="roundOpts" class="seg"></div></div>
+            <div id="lobbyMsg" class="lobby-msg"></div>
+            <button id="startBtn" class="btn primary big">Start!</button>
+            <details class="howto"><summary>How to play</summary>
+              <ul>
+                <li>Roll two dice and sail around the reef. Land on an unowned spot to <b>buy</b> it.</li>
+                <li>Anyone landing on your spot pays you <b>rent</b>. Own a whole colour set and rent doubles.</li>
+                <li>With a full set, tap your spots to build a 🛖 Hut → 🏡 Villa → 🏨 Resort — rent skyrockets.</li>
+                <li>💰 Pass Payday Dock: +$200. 🦈 Shark Toll and bad Tide Cards feed the 🛟 Lazy Lagoon pot — land there to scoop it.</li>
+                <li>🌀 Whirlpool sends you to the Shipwreck: roll doubles to escape or wait a turn. Doubles otherwise roll again.</li>
+                <li>Run out of money and your upgrades, then spots, are sold off. Still broke? You're out. Richest after the last round wins!</li>
+              </ul>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="panel players-card"><h3>Tycoons</h3><ul id="players"></ul></div>
+        <div class="panel log-card"><h3>Reef news</h3><ol id="log"></ol></div>
+      </aside>
+    </div>
+  </section>
+
+  <div id="propModal" class="modal hidden"><div class="panel modal-card" id="propCard"></div></div>
+  <div id="endModal" class="modal hidden">
+    <div class="panel modal-card">
+      <div id="endWinner" class="end-winner"></div>
+      <h2 id="endTitle">Game over</h2>
+      <ol id="endList" class="end-list"></ol>
+      <button id="againBtn" class="btn primary wide">Play again</button>
+      <button id="closeEnd" class="btn wide">Look at the board</button>
+    </div>
+  </div>
+
+  <script src="/kit.js"></script>
+  <script src="rules.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>

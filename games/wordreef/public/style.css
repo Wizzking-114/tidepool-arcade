@@ -569,3 +569,16 @@ body.bitten #game { animation: bitten .5s; }
 
 /* phone: never let decorations widen the page */
 html, body { overflow-x: clip; }
+
+/* hints / surrender */
+.btn.hint { min-width: 56px; }
+.pl-sub .gave-up { color: #ffb4b4; font-weight: 800; }
+/* phone: make room for restart/surrender and keep "Round n/10" visible */
+@media (max-width: 760px) {
+  .topbar .logo .shell, .top-stats .label { display: none; }
+  .top-stats .stat:not(.tide):not(.round) { display: none; }
+  .stat.round, #roundNum { display: flex; }
+  #roundNum { font-size: 14px; white-space: nowrap; }
+  .top-stats { gap: 6px; }
+  .topbar .btn.tiny.icon { padding: 5px 7px; }
+}

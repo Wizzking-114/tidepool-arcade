@@ -54,6 +54,7 @@
     const urlRoom = (params.get('room') || '').toUpperCase();
 
     function connect(msg) {
+      const tok = store.get('arcade.token'); if (tok) msg.token = tok;
       joinMsg = msg;
       if (ws) { ws.onclose = null; ws.close(); }
       ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/' + game);
@@ -101,11 +102,46 @@
     return { send, copyLink, get code() { return code; }, pid };
   }
 
+  // ---------- rewards: Shells, missions, streak, level-ups after each match ----------
+  // The server pushes a tiny "update" event whenever a match finishes; we then ask for news about *this* player.
+  let newsSince = -1, rewardBox, rewardQ = [], rewardBusy = false;
+  async function pullNews() {
+    try {
+      const r = await (await fetch(`/api/progress/news?uid=${encodeURIComponent(myUid())}&since=${newsSince}`)).json();
+      const first = newsSince < 0;
+      newsSince = r.latest;
+      if (!first) for (const n of r.news || []) { rewardQ.push(n); }
+      showNextReward();
+    } catch {}
+  }
+  function showNextReward() {
+    if (rewardBusy || !rewardQ.length) return;
+    const n = rewardQ.shift(); rewardBusy = true;
+    if (!rewardBox) { rewardBox = document.createElement('div'); rewardBox.className = 'kit-reward'; document.body.appendChild(rewardBox); }
+    let head, lines = n.lines || [];
+    if (n.kind === 'cup') { head = `${['', '🏆', '🥈', '🥉'][n.place]} Reef Cup — you finished #${n.place} last week!`; lines = [`+${n.shells} 🐚 trophy reward`]; }
+    else head = `+${n.shells} 🐚 Shells`;
+    if (n.levelUp) lines = [`⬆️ Level ${n.levelUp} — ${n.title}!`, ...lines];
+    rewardBox.innerHTML = `<div class="kr-head">${esc(head)}</div>${lines.map((l) => `<div class="kr-line">${esc(l)}</div>`).join('')}<a class="kr-link" href="/#reef" target="_blank" rel="noopener">See your missions →</a>`;
+    rewardBox.className = 'kit-reward show' + (n.levelUp || n.kind === 'cup' ? ' big' : '');
+    if (n.levelUp || n.kind === 'cup') { confetti(200); chord([523, 659, 784, 1047], 0.35); } else chord([784, 988], 0.18, 'sine', 0.06);
+    setTimeout(() => { rewardBox.className = 'kit-reward'; setTimeout(() => { rewardBusy = false; showNextReward(); }, 350); }, n.levelUp || lines.length > 1 ? 5200 : 3400);
+  }
+  if (location.pathname.startsWith('/games/')) {
+    pullNews();
+    try { const es = new EventSource('/api/live'); let t; es.onmessage = () => { clearTimeout(t); t = setTimeout(pullNews, 400); }; } catch {}
+  }
+
   // shared kit styles (toast, confetti, landing)
   const css = document.createElement('style');
   css.textContent = `
   .kit-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);opacity:0;z-index:90;background:rgba(20,16,40,.96);color:#fff;border:1px solid rgba(255,255,255,.18);padding:12px 20px;border-radius:14px;font-weight:800;font-family:Nunito,system-ui,sans-serif;transition:opacity .25s,transform .25s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
   .kit-toast.show{opacity:1;transform:translate(-50%,0)} .kit-toast.err{border-color:rgba(255,120,110,.7);color:#ffd0cb}
+  .kit-reward{position:fixed;right:16px;top:16px;z-index:92;max-width:min(340px,calc(100% - 32px));background:linear-gradient(160deg,rgba(24,40,92,.97),rgba(40,18,70,.97));color:#fff;border:1px solid rgba(255,209,102,.6);border-radius:16px;padding:12px 16px;font-family:Nunito,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.45);transform:translateY(-20px);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
+  .kit-reward.show{opacity:1;transform:none;pointer-events:auto} .kit-reward.big{border-color:#ffd166;box-shadow:0 0 0 3px rgba(255,209,102,.25),0 12px 40px rgba(0,0,0,.5)}
+  .kit-reward .kr-head{font-family:Fredoka,sans-serif;font-weight:700;font-size:20px;color:#ffd166}
+  .kit-reward .kr-line{font-weight:700;font-size:14px;margin-top:4px}
+  .kit-reward .kr-link{display:inline-block;margin-top:8px;color:#5ef0e0;font-weight:800;font-size:13px;text-decoration:none}
   .kit-confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:95}
   .kit-land{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,5,18,.85);padding:16px}
   .kit-land.hidden{display:none}

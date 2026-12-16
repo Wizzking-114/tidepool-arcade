@@ -20,18 +20,59 @@
   // ---------- profile ----------
   let name = store.get('arcade.name') || store.get('wordreef.name') || '';
   let avatar = store.get('arcade.avatar') || C.AVATARS[0];
-  function renderChip() { $('chipAv').textContent = avatar; $('chipName').textContent = name || 'Set your name'; }
+  let account = null; // { uid, name, avatar } when signed in
+  const token = () => store.get('arcade.token');
+  function renderChip() { $('chipAv').textContent = avatar; $('chipName').innerHTML = esc(name || 'Sign in / set name') + (account ? ' <span class="chip-acc" title="Signed in">✓</span>' : ''); }
+  function paintAccount() {
+    $('signedOut').classList.toggle('hidden', !!account); $('signedIn').classList.toggle('hidden', !account);
+    $('profTitle').textContent = account ? `Hi, ${account.name}!` : "Who's playing?";
+  }
+  function useAccount(acc, tok) {
+    if (!store.get('arcade.guestuid') && store.get('arcade.uid') && !String(store.get('arcade.uid')).startsWith('acc')) store.set('arcade.guestuid', store.get('arcade.uid'));
+    account = acc; if (tok) store.set('arcade.token', tok);
+    name = acc.name; avatar = acc.avatar;
+    store.set('arcade.uid', acc.uid); store.set('arcade.name', name); store.set('arcade.avatar', avatar);
+    renderChip(); paintAccount(); if (typeof loadBoard === 'function') { lastRanks = {}; loadBoard(); }
+  }
+  async function api(path, body) {
+    const r = await fetch('/api/account/' + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (token() || '') }, body: body ? JSON.stringify(body) : undefined });
+    return r.json().catch(() => ({ error: 'Server error' }));
+  }
+  async function doAuth(kind) {
+    const u = $('accName').value.trim(), pw = $('accPass').value;
+    if (!u || !pw) { $('accMsg').textContent = 'Type a username and password.'; return; }
+    $('accMsg').textContent = ''; $('loginBtn').disabled = $('registerBtn').disabled = true;
+    const out = await api(kind, { name: u, password: pw, avatar });
+    $('loginBtn').disabled = $('registerBtn').disabled = false;
+    if (out.error) { $('accMsg').textContent = out.error; return; }
+    $('accPass').value = '';
+    useAccount(out.account, out.token);
+    $('profileModal').classList.add('hidden');
+    const then = $('profileModal')._then; if (then) then();
+  }
+  $('accForm').addEventListener('submit', (e) => { e.preventDefault(); doAuth('login'); });
+  $('registerBtn').onclick = () => doAuth('register');
+  $('doneProfile').onclick = () => { $('profileModal').classList.add('hidden'); const then = $('profileModal')._then; if (then) then(); };
+  $('logoutBtn').onclick = async () => {
+    await api('logout', {});
+    account = null; try { localStorage.removeItem('arcade.token'); } catch {}
+    const g = store.get('arcade.guestuid'); if (g) store.set('arcade.uid', g); else try { localStorage.removeItem('arcade.uid'); } catch {}
+    name = ''; store.set('arcade.name', ''); renderChip(); paintAccount(); lastRanks = {}; loadBoard();
+  };
+  if (token()) api('me').then((out) => { if (out.account) useAccount(out.account); else { try { localStorage.removeItem('arcade.token'); } catch {} const g = store.get('arcade.guestuid'); if (g) store.set('arcade.uid', g); } });
   function openProfile(then) {
-    $('nameInput').value = name;
+    paintAccount();
+    $('nameInput').value = account ? '' : name;
     $('avatarGrid').innerHTML = C.AVATARS.map((a) => `<button type="button" data-a="${a}" class="${a === avatar ? 'on' : ''}">${a}</button>`).join('');
     $('profileModal').classList.remove('hidden');
     $('profileModal')._then = then || null;
-    setTimeout(() => $('nameInput').focus(), 50);
+    setTimeout(() => (account ? null : $('accName').focus()), 50);
   }
   $('avatarGrid').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     avatar = b.dataset.a;
     $('avatarGrid').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    if (account) { store.set('arcade.avatar', avatar); renderChip(); api('avatar', { avatar }).then((o) => o.account && (account = o.account)); }
   });
   function saveProfile() {
     const n = $('nameInput').value.trim().slice(0, 16);
@@ -192,7 +233,7 @@
     $('lbPodium').innerHTML = rows.length ? top.map((r, i) => {
       if (!r) return '<div class="pod"></div>';
       const place = [2, 1, 3][i];
-      return `<div class="pod p${place}" style="--mc:${medal[place - 1]}"><div class="av">${place === 1 ? '<span class="crown">👑</span>' : ''}${r.avatar || '🐠'}</div><div class="nm">${esc(r.name)}${r.uid === me ? ' (you)' : ''}</div><div class="pts">${r.points} pts</div><div class="step">${place}</div></div>`;
+      return `<div class="pod p${place}" style="--mc:${medal[place - 1]}"><div class="av">${place === 1 ? '<span class="crown">👑</span>' : ''}${r.avatar || '🐠'}</div><div class="nm">${esc(r.name)}${r.uid === me ? ' (you)' : ''}</div><div class="lvl-chip">Lv ${r.level || 1}</div><div class="pts">${r.points} pts</div><div class="step">${place}</div></div>`;
     }).join('') : '';
     const rest = rows.slice(3);
     $('lbList').innerHTML = !rows.length
@@ -201,7 +242,7 @@
         const prev = lastRanks[r.uid];
         const mv = fresh && prev && prev !== r.rank ? (prev > r.rank ? `<span class="mv up">▲${prev - r.rank}</span>` : `<span class="mv down">▼${r.rank - prev}</span>`) : '';
         const flash = fresh && prev && prev !== r.rank ? ' flash' : '';
-        return `<li class="lb-row${r.uid === me ? ' me' : ''}${flash}"><span class="rk">${r.rank}</span><span class="av">${r.avatar || '🐠'}</span><span class="nm">${esc(r.name)}${r.uid === me ? ' (you)' : ''}${mv}</span><span class="st">${r.wins} win${r.wins === 1 ? '' : 's'}</span><span class="st">${r.played} played</span><span class="pts">${r.points}</span></li>`;
+        return `<li class="lb-row${r.uid === me ? ' me' : ''}${flash}"><span class="rk">${r.rank}</span><span class="av">${r.avatar || '🐠'}</span><span class="nm">${esc(r.name)}${r.uid === me ? ' (you)' : ''}<span class="lvl-chip">Lv ${r.level || 1}</span>${mv}</span><span class="st">${r.wins} win${r.wins === 1 ? '' : 's'}</span><span class="st">${r.played} played</span><span class="pts">${r.points}</span></li>`;
       }).join('');
     // podium movement → toast
     if (fresh && rows[0] && lastRanks[rows[0].uid] && lastRanks[rows[0].uid] !== 1) toastTop(rows[0]);
@@ -209,6 +250,7 @@
     const mine = b.me;
     $('lbMe').classList.toggle('hidden', !mine || mine.rank <= (b.rows || []).length);
     if (mine) $('lbMe').textContent = `You're #${mine.rank} with ${mine.points} pts (${mine.wins} wins, ${mine.played} played)`;
+    loadReef();
     $('lbStore').textContent = b.storage === 'file' ? '(Scores currently reset when the server restarts.)' : '';
     const byId = Object.fromEntries(C.GAMES.map((g) => [g.id, g]));
     $('lbRecent').innerHTML = (b.recent || []).length ? b.recent.map((r) => {
@@ -216,6 +258,48 @@
       return `<li><div class="rh"><span>${g.icon} ${esc(g.name)}${r.label ? ' · ' + esc(r.label) : ''}</span><span class="ago">${ago(r.t)}</span></div><div class="chips">${r.players.map((p) => `<span class="${p.won ? 'w' : ''}">${p.avatar || ''} ${esc(p.name)} +${p.pts}</span>`).join('')}</div></li>`;
     }).join('') : '<li>No results yet.</li>';
   }
+  // ---------- Your Reef: level, shells, streak, daily tides, Reef Cup ----------
+  const dur = (ms) => { const m = Math.max(1, Math.round(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60; return d ? `${d}d ${h}h` : h ? `${h}h ${mm}m` : `${mm}m`; };
+  let lastLevel = null;
+  async function loadReef() {
+    let v, cup;
+    try { [v, cup] = await Promise.all([fetch('/api/progress?uid=' + encodeURIComponent(myUid())).then((r) => r.json()), fetch('/api/cup').then((r) => r.json())]); } catch { return; }
+    if (v.error) return;
+    $('reefGuest').classList.toggle('hidden', !!account);
+    $('lvBadge').textContent = v.level;
+    if (lastLevel !== null && v.level > lastLevel) { $('lvBadge').classList.remove('pop'); void $('lvBadge').offsetWidth; $('lvBadge').classList.add('pop'); }
+    lastLevel = v.level;
+    $('lvTitle').textContent = v.title;
+    $('lvNext').textContent = v.to ? `${(v.to - v.xp).toLocaleString()} XP to level ${v.level + 1}` : 'Max level — a true legend!';
+    $('xpFill').style.width = (v.to ? Math.min(100, ((v.xp - v.from) / (v.to - v.from)) * 100) : 100) + '%';
+    $('shellCount').textContent = v.shells.toLocaleString();
+    $('streakN').textContent = v.streak;
+    $('streakLbl').textContent = v.streak === 1 ? 'day streak' : 'day streak';
+    $('streakBox').classList.toggle('cold', !v.playedToday);
+    $('streakNote').textContent = v.playedToday
+      ? `Streak safe for today ✓ · best ${v.bestStreak}`
+      : v.streak ? `Play a match today to keep it going!${v.skipDayFree ? ' (1 free skip day left this week)' : ''}` : 'Play a match today to start a streak — bonus Shells every day you return.';
+    $('tidesReset').textContent = 'New tides in ' + dur(v.resetsIn);
+    const games = Object.fromEntries(C.GAMES.map((g) => [g.id, g]));
+    $('missionList').innerHTML = v.missions.map((m) => `<li class="mission${m.done ? ' done' : ''}"><div class="m-top"><span>${m.done ? '✅ ' : ''}${esc(m.text)}</span><span class="m-rew">${m.done ? 'Done!' : '+' + m.reward + ' 🐚'}</span></div>
+      <div class="m-bar"><i style="width:${(m.progress / m.target) * 100}%"></i></div>
+      ${m.game && !m.done && games[m.game] ? `<div class="m-go"><a href="#" data-create="${m.game}">${games[m.game].icon} Start a ${esc(games[m.game].name)} room →</a></div>` : ''}</li>`).join('');
+    const doneN = v.missions.filter((m) => m.done).length;
+    $('tidesBonus').textContent = v.allBonus.claimed ? `🌊 All tides cleared — +${v.allBonus.reward} bonus collected!` : `${doneN}/3 done · clear all three for +${v.allBonus.reward} 🐚 bonus`;
+    $('tidesBonus').classList.toggle('got', v.allBonus.claimed);
+    // Reef Cup
+    const me = myUid(), medals = ['🏆', '🥈', '🥉'];
+    $('cupEnds').textContent = 'Ends in ' + dur(cup.endsIn);
+    $('cupLeaders').innerHTML = cup.leaders.length ? cup.leaders.map((r, i) => `<div class="cup-row${r.uid === me ? ' me' : ''}"><span class="md">${medals[i]}</span><span>${r.avatar || '🐠'}</span><span class="nm">${esc(r.name)}${r.uid === me ? ' (you)' : ''}</span><span class="pt">${r.points} pts</span></div>`).join('')
+      : '<div class="cup-empty">No one has scored this week yet — the cup is wide open!</div>';
+    $('cupLast').innerHTML = cup.champions.length ? `Last week's champion: <b>${cup.champions[0].avatar || ''} ${esc(cup.champions[0].name)}</b> (${cup.champions[0].points} pts)` : '';
+    const c = v.cups || {}, total = (c[1] || 0) + (c[2] || 0) + (c[3] || 0);
+    $('myTrophies').textContent = total ? `Your trophies: 🏆×${c[1] || 0}  🥈×${c[2] || 0}  🥉×${c[3] || 0}` : '';
+  }
+  $('missionList').addEventListener('click', (e) => { const a = e.target.closest('[data-create]'); if (!a) return; e.preventDefault(); needName(() => (location.href = `/games/${a.dataset.create}/?new=1`)); });
+  $('reefSignIn').onclick = () => openProfile();
+  setInterval(() => { if (!document.hidden) loadReef(); }, 60000);
+
   function toastTop(r) {
     const t = document.createElement('div');
     t.textContent = `👑 ${r.name} just took #1!`;

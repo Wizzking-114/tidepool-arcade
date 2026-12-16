@@ -102,10 +102,17 @@ function board({ period = 'week', game = 'all', limit = 25 } = {}) {
   return { period, game, week: weekKey(), storage, loaded, rows: rows.slice(0, limit), total: rows.length, recent: data.recent.slice(0, 12) };
 }
 
+// top players of a given week (for the Reef Cup)
+function weekTop(week, n = 3) {
+  const table = data.weeks[week] || {};
+  return Object.entries(table).map(([uid, e]) => ({ uid, name: e.name, avatar: e.avatar, points: e.points, wins: e.wins, played: e.played }))
+    .sort((a, b) => b.points - a.points || b.wins - a.wins || a.played - b.played).slice(0, n);
+}
+
 // a player's own rank even if they're outside the top list
 function rankOf(uid, opts) {
   const all = board({ ...opts, limit: 100000 });
   return all.rows.find((r) => r.uid === uid) || null;
 }
 
-module.exports = { report, board, rankOf, onChange, weekKey, flush: save, storage, PLACE_POINTS };
+module.exports = { weekTop, isLoaded: () => loaded, report, board, rankOf, onChange, weekKey, flush: save, storage, PLACE_POINTS };

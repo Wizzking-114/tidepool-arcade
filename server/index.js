@@ -12,10 +12,15 @@ const ROOT = path.join(__dirname, '..');
 const HUB_PUBLIC = path.join(ROOT, 'public');
 const catalog = require('./catalog');
 const stats = require('./stats');
+const accounts = require('./accounts');
+const progress = require('./progress');
+progress.init({ stats, games: catalog.GAMES.filter((g) => g.ready) });
 
-// live leaderboard push (Server-Sent Events)
+// live leaderboard + progress push (Server-Sent Events)
 const liveClients = new Set();
-stats.onChange(() => { for (const res of liveClients) res.write('data: update\n\n'); });
+const pushLive = () => { for (const res of liveClients) res.write('data: update\n\n'); };
+stats.onChange(pushLive);
+progress.onChange(pushLive);
 setInterval(() => { for (const res of liveClients) res.write(': ping\n\n'); }, 25000).unref();
 
 // ---------- shared room-code registry ----------
@@ -23,6 +28,7 @@ const registry = new Map(); // code -> { game, getInfo }
 const CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
 const hub = {
   avatars: catalog.AVATARS,
+  identify: (msg, fallback) => accounts.identify(msg, fallback),
   newCode() {
     let c;
     do { c = Array.from({ length: 4 }, () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]).join(''); } while (registry.has(c));
@@ -31,7 +37,10 @@ const hub = {
   register(code, game, getInfo) { registry.set(code, { game, getInfo }); },
   unregister(code) { registry.delete(code); },
   // games call this when a match finishes: results = [{ uid, name, avatar, place, won?, score?, bot? }]
-  report(game, results, label) { try { return stats.report(game, results, label); } catch (e) { console.warn('report failed', e.message); return null; } },
+  report(game, results, label) {
+    try { progress.record(game, results); } catch (e) { console.warn('progress failed', e.message); }
+    try { return stats.report(game, results, label); } catch (e) { console.warn('report failed', e.message); return null; }
+  },
 };
 
 // ---------- load game modules ----------
@@ -64,11 +73,36 @@ function inside(base, rel) {
   return f.startsWith(base) ? f : null;
 }
 
+// ---------- accounts API ----------
+function readJSON(req) {
+  return new Promise((resolve) => {
+    let body = '';
+    req.on('data', (c) => { body += c; if (body.length > 4000) { req.destroy(); resolve(null); } });
+    req.on('end', () => { try { resolve(JSON.parse(body || '{}')); } catch { resolve(null); } });
+  });
+}
+const bearer = (req) => (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+const clientIp = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
+async function accountApi(req, res, action) {
+  if (action === 'me' && req.method === 'GET') { const a = accounts.verify(bearer(req)); return a ? sendJSON(res, { account: a }) : sendJSON(res, { error: 'Not signed in' }, 401); }
+  if (req.method !== 'POST') return sendJSON(res, { error: 'Use POST' }, 405);
+  const body = await readJSON(req);
+  if (!body) return sendJSON(res, { error: 'Bad request' }, 400);
+  let out;
+  if (action === 'register') out = await accounts.register(body, clientIp(req), catalog.AVATARS);
+  else if (action === 'login') out = await accounts.login(body, clientIp(req));
+  else if (action === 'logout') { accounts.logout(bearer(req)); out = { ok: true }; }
+  else if (action === 'avatar') { const a = accounts.setAvatar(bearer(req), body.avatar, catalog.AVATARS); out = a ? { account: a } : { error: 'Not signed in' }; }
+  else return sendJSON(res, { error: 'Unknown' }, 404);
+  return sendJSON(res, out, out.error ? 400 : 200);
+}
+
 const server = http.createServer((req, res) => {
   let url;
   try { url = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400); return res.end(); }
 
   // --- API ---
+  if (url.startsWith('/api/account/')) return accountApi(req, res, url.slice(13));
   if (url === '/api/leaderboard') {
     const q = new URL(req.url, 'http://x').searchParams;
     const period = q.get('period') === 'all' ? 'all' : 'week';
@@ -76,8 +110,19 @@ const server = http.createServer((req, res) => {
     const b = stats.board({ period, game });
     const uid = q.get('uid');
     if (uid && /^[a-z0-9]{6,40}$/i.test(uid)) b.me = stats.rankOf(uid, { period, game });
+    const lv = progress.levels([...b.rows.map((r) => r.uid), ...(b.me ? [b.me.uid] : [])]);
+    for (const r of b.rows) r.level = lv[r.uid] || 1;
+    if (b.me) b.me.level = lv[b.me.uid] || 1;
     return sendJSON(res, b);
   }
+  if (url === '/api/progress' || url === '/api/progress/news') {
+    const q = new URL(req.url, 'http://x').searchParams, uid = q.get('uid');
+    if (!uid || !/^[a-z0-9]{6,40}$/i.test(uid)) return sendJSON(res, { error: 'Bad uid' }, 400);
+    if (url === '/api/progress') return sendJSON(res, progress.view(uid));
+    const since = Number(q.get('since'));
+    return sendJSON(res, { latest: progress.latestNewsId(), news: Number.isFinite(since) && since >= 0 ? progress.newsFor(uid, since) : [] });
+  }
+  if (url === '/api/cup') return sendJSON(res, progress.cup());
   if (url === '/api/live') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.write('retry: 5000\n\n');
@@ -135,4 +180,4 @@ server.listen(PORT, () => {
 });
 
 // save the leaderboard before Render restarts or redeploys the server
-for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, async () => { try { await stats.flush(); } catch {} process.exit(0); });
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, async () => { try { await stats.flush(); await accounts.flush(); await progress.flush(); } catch {} process.exit(0); });

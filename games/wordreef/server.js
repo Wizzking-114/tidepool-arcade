@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const Rules = require('./shared/rules');
+const { findBestMove, getIndex } = require('./hint');
 
 let hub = null; // set by init(): { newCode(), register(code, game, getInfo), unregister(code), avatars }
 
@@ -15,6 +16,7 @@ for (const w of fs.readFileSync(require('word-list'), 'utf8').split('\n')) {
   if (t.length >= 2 && t.length <= Rules.SIZE && /^[A-Z]+$/.test(t)) DICT.add(t);
 }
 console.log(`Dictionary: ${DICT.size} words`);
+setImmediate(() => getIndex(DICT)); // warm the hint index
 
 // ---------- rooms ----------
 const rooms = new Map();
@@ -56,12 +58,12 @@ function publicState(room, forPid) {
     type: 'state', now: Date.now(), code: room.code, status: room.status, hostId: room.hostId,
     you: forPid, spectator: !me,
     players: room.players.map((p) => ({ id: p.id, name: p.name, color: p.color, avatar: p.avatar, score: p.score, rackCount: p.rack.length, connected: p.connected, streak: p.streak, lastGain: p.lastGain, powers: p.powers || [], riptide: !!p.riptide,
-      skin: p.skin || null,
+      skin: p.skin || null, hints: p.hints ?? Rules.HINTS, surrendered: !!p.surrendered,
       bountyDone: (p.bounties || []).filter((b) => b.done).length, bountyCount: (p.bounties || []).length,
       bounties: room.status === 'ended' ? p.bounties || [] : undefined, damage: p.stats ? p.stats.damage || 0 : 0 })),
     chests: room.chests, inks: room.inks || [], premiums: room.premiums || Rules.PREMIUMS, event: room.event || null, awards: room.status === 'ended' ? room.awards || [] : [],
     myBounties: me ? me.bounties || [] : [],
-    mode: room.mode, bossKind: room.bossKind, bossWins: [...room.bossWins], result: room.result, maxRounds: Rules.BOSS_ROUNDS,
+    mode: room.mode, bossKind: room.bossKind, bossWins: [...room.bossWins], result: room.result, maxRounds: room.mode === 'boss' ? Rules.BOSS_ROUNDS : Rules.MAX_ROUNDS,
     boss: room.boss ? { kind: room.boss.kind, name: room.boss.name, icon: room.boss.icon, hp: room.boss.hp, maxHp: room.boss.maxHp, blinded: room.boss.blinded, attackIn: Math.max(0, room.boss.nextAttackRound - room.round) } : null,
     rack: me ? me.rack : [],
     board: room.board, bagCount: room.bag.length, turnPid: room.status === 'playing' ? room.players[room.turn]?.id : null,
@@ -368,6 +370,7 @@ function startGame(room) {
   const powerKeys = Object.keys(Rules.POWERS);
   for (const p of room.players) {
     p.rack = []; p.score = 0; p.streak = 0; p.lastGain = null; p.riptide = false;
+    p.hints = Rules.HINTS; p.surrendered = false;
     p.powers = [powerKeys[Math.floor(Math.random() * powerKeys.length)]]; // everyone starts with one power-up
     dealBounties(p);
     draw(room, p);
@@ -392,9 +395,10 @@ function startGame(room) {
 function beginTurn(room) {
   clearTimeout(room.timer);
   // skip disconnected players (unless nobody is connected)
-  if (room.players.some((p) => p.connected)) {
+  const active = (p) => p.connected && !p.surrendered;
+  if (room.players.some(active)) {
     let guard = 0;
-    while (!room.players[room.turn].connected && guard++ < room.players.length) advanceIndex(room);
+    while (!active(room.players[room.turn]) && guard++ < room.players.length) advanceIndex(room);
   }
   const cur = room.players[room.turn];
   if (room.inks && room.inks.length) {
@@ -419,7 +423,8 @@ function advanceIndex(room) {
     if (room.mode === 'boss' && room.boss) {
       if (room.round > Rules.BOSS_ROUNDS) room.pendingEnd = 'defeat';
       else bossTurn(room);
-    } else if (room.round % Rules.EVENT_EVERY === 0 || process.env.WORDREEF_EVENT) startEvent(room, process.env.WORDREEF_EVENT);
+    } else if (room.round > Rules.MAX_ROUNDS) room.pendingEnd = 'rounds';
+    else if (room.round % Rules.EVENT_EVERY === 0 || process.env.WORDREEF_EVENT) startEvent(room, process.env.WORDREEF_EVENT);
   }
 }
 
@@ -429,6 +434,7 @@ function endTurn(room, scored) {
   advanceIndex(room);
   if (room.pendingEnd) { const r = room.pendingEnd; room.pendingEnd = null; return finishGame(room, null, r); }
   beginTurn(room);
+  if (room.pendingEnd) { const r = room.pendingEnd; room.pendingEnd = null; return finishGame(room, null, r); }
   broadcast(room);
 }
 
@@ -470,21 +476,56 @@ function finishGame(room, finisher, result) {
     p.bountyPts = pts;
     if (pts) { p.score += pts; addLog(room, { kind: 'bounty', pid: p.id, text: `🎯 ${p.name}'s bounties pay out +${pts}!` }); }
   }
-  if (finisher) {
+  if (result === 'surrender') {
+    addLog(room, { kind: 'info', text: 'Everyone else surrendered!' });
+  } else if (result === 'rounds') {
+    addLog(room, { kind: 'info', text: `${Rules.MAX_ROUNDS} rounds done — the tide goes out!` });
+  } else if (finisher) {
     finisher.score += pool;
     addLog(room, { kind: 'info', text: `${finisher.name} emptied their shells and collects +${pool} from the others!` });
   } else {
     addLog(room, { kind: 'info', text: 'The reef went quiet — no one could score. Game over.' });
   }
   room.awards = computeAwards(room);
-  const best = Math.max(...room.players.map((p) => p.score));
-  room.winnerIds = room.players.filter((p) => p.score === best).map((p) => p.id);
-  if (hub.report) hub.report('wordreef', leaderboardPlaces(room.players), 'Versus');
+  const alive = room.players.filter((p) => !p.surrendered);
+  const contenders = alive.length ? alive : room.players;
+  const best = Math.max(...contenders.map((p) => p.score));
+  room.winnerIds = contenders.filter((p) => p.score === best).map((p) => p.id);
+  if (hub.report) {
+    const places = leaderboardPlaces(contenders);
+    const out = room.players.filter((p) => !contenders.includes(p));
+    out.forEach((p) => places.push({ uid: p.uid, name: p.name, avatar: p.avatar, bot: !!p.bot, place: contenders.length + 1, score: p.score }));
+    hub.report('wordreef', places, 'Versus');
+  }
   addLog(room, { kind: 'win', text: `🏆 ${room.players.filter((p) => room.winnerIds.includes(p.id)).map((p) => p.name).join(' & ')} wins with ${best}!` });
   broadcast(room);
 }
 
 // ---------- actions ----------
+function moveOpts(room, player) {
+  return { tide: room.tide, chests: room.chests, riptide: player.riptide, blocked: room.inks || [], premiums: room.premiums, jelly: room.event && room.event.kind === 'jelly' ? room.event.cells : [], sharks: room.event && room.event.kind === 'sharks' ? room.event.cells : [] };
+}
+
+function handleHint(room, player, ws) {
+  if ((player.hints ?? 0) <= 0) return send(ws, { type: 'error', msg: 'No hints left this game.' });
+  const mv = findBestMove(room.board, player.rack, moveOpts(room, player), DICT);
+  if (!mv) return send(ws, { type: 'toast', msg: '🤔 No word fits — try swapping shells. (Hint not used.)' });
+  player.hints--;
+  addLog(room, { kind: 'info', pid: player.id, text: `💡 ${player.name} used a hint.` });
+  send(ws, { type: 'hint', placements: mv.placements, words: mv.words, total: mv.total, left: player.hints });
+  broadcast(room);
+}
+
+function handleSurrender(room, player) {
+  player.surrendered = true; player.streak = 0;
+  addLog(room, { kind: 'pass', pid: player.id, text: `🏳️ ${player.name} surrendered.` });
+  if (room.mode === 'boss') return finishGame(room, null, 'defeat');
+  const left = room.players.filter((p) => !p.surrendered);
+  if (left.length <= 1) return finishGame(room, null, 'surrender');
+  if (room.players[room.turn] === player) return endTurn(room, false);
+  broadcast(room);
+}
+
 function handlePlay(room, player, msg, ws) {
   const list = Array.isArray(msg.placements) ? msg.placements.slice(0, 12) : [];
   const used = new Set();
@@ -496,7 +537,7 @@ function handlePlay(room, player, msg, ws) {
     const letter = tile.blank ? String(pl.letter || '').toUpperCase() : tile.letter;
     placements.push({ r: pl.r | 0, c: pl.c | 0, letter, value: tile.value, blank: tile.blank, id: tile.id });
   }
-  const res = Rules.analyzeMove(room.board, placements, { tide: room.tide, chests: room.chests, riptide: player.riptide, blocked: room.inks || [], premiums: room.premiums, jelly: room.event && room.event.kind === 'jelly' ? room.event.cells : [], sharks: room.event && room.event.kind === 'sharks' ? room.event.cells : [] });
+  const res = Rules.analyzeMove(room.board, placements, moveOpts(room, player));
   if (res.error) return send(ws, { type: 'error', msg: res.error });
   const bad = res.words.filter((w) => !DICT.has(w.word)).map((w) => w.word);
   if (bad.length) return send(ws, { type: 'error', msg: `Not in the word list: ${bad.join(', ')}`, badWords: bad });
@@ -583,20 +624,22 @@ function handleConnection(ws) {
           r = rooms.get(String(msg.code || '').toUpperCase());
           if (!r) return send(ws, { type: 'error', msg: 'Room not found. Check the code?', fatal: true });
         }
-        const name = String(msg.name || '').replace(/[<>]/g, '').trim().slice(0, 16) || 'Diver';
+        const who = hub.identify ? hub.identify(msg, null) : { uid: null, name: null, avatar: null };
+        if (who.avatar) msg.avatar = who.avatar;
+        const name = who.name || String(msg.name || '').replace(/[<>]/g, '').trim().slice(0, 16) || 'Diver';
         const pid = typeof msg.pid === 'string' && msg.pid.length <= 40 ? msg.pid : crypto.randomUUID();
         ws.room = r; ws.pid = pid;
         let p = r.players.find((x) => x.id === pid);
         if (p) {
           if (p.ws && p.ws !== ws) try { p.ws.close(); } catch {}
-          p.ws = ws; p.connected = true; p.name = name; p.uid = cleanUid(msg.uid, pid);
+          p.ws = ws; p.connected = true; p.name = name; p.uid = (who.uid || pid);
           if (!r.hostId || !r.players.some((x) => x.id === r.hostId && !x.bot && x.connected)) r.hostId = p.id; // rejoining player takes over an empty host seat
         } else if (r.status === 'lobby' && r.players.length < Rules.MAX_PLAYERS) {
           const i = r.players.length;
           const usedColors = new Set(r.players.map((x) => x.color));
           const ci = COLORS.findIndex((c) => !usedColors.has(c));
           const wanted = typeof msg.avatar === 'string' && hub.avatars.includes(msg.avatar) && !r.players.some((x) => x.avatar === msg.avatar) ? msg.avatar : AVATARS[ci];
-          p = { id: pid, uid: cleanUid(msg.uid, pid), name, color: COLORS[ci], avatar: wanted, score: 0, rack: [], connected: true, ws, streak: 0, lastGain: null, powers: [], riptide: false };
+          p = { id: pid, uid: (who.uid || pid), name, color: COLORS[ci], avatar: wanted, score: 0, rack: [], connected: true, ws, streak: 0, lastGain: null, powers: [], riptide: false };
           r.players.push(p);
           if (!r.hostId) r.hostId = pid;
           addLog(r, { kind: 'info', text: `${name} dived in.` });
@@ -704,6 +747,26 @@ function handleConnection(ws) {
           addLog(room, { kind: 'power', pid: player.id, text: `${player.name} used ${info.icon} ${info.name}!` });
         }
         broadcastRaw(room, { type: 'power', pid: player.id, power: msg.power, ...extra });
+        broadcast(room);
+        break;
+      }
+      case 'hint': {
+        if (!room || !player || room.status !== 'playing' || player.surrendered) return;
+        if (room.players[room.turn].id !== player.id) return send(ws, { type: 'error', msg: 'Hints work on your turn.' });
+        handleHint(room, player, ws);
+        break;
+      }
+      case 'surrender':
+        if (!room || !player || room.status !== 'playing' || player.surrendered) return;
+        handleSurrender(room, player);
+        break;
+      case 'restart': {
+        if (!room || !player || room.hostId !== player.id || room.status === 'lobby') return;
+        const ready = room.players.filter((p) => p.connected);
+        if (ready.length < (room.mode === 'boss' ? 1 : Rules.MIN_PLAYERS)) return send(ws, { type: 'error', msg: 'Need at least 2 divers to restart.' });
+        room.players = ready;
+        startGame(room);
+        addLog(room, { kind: 'info', text: `🔄 ${player.name} restarted the game.` });
         broadcast(room);
         break;
       }

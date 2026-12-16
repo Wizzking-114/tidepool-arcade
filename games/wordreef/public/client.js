@@ -138,6 +138,7 @@
 
   // ---------- socket ----------
   function connect(msg) {
+    try { const tok = localStorage.getItem('arcade.token'); if (tok) msg.token = tok; } catch {}
     joinMsg = msg;
     if (ws) { ws.onclose = null; ws.close(); }
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/wordreef');
@@ -165,6 +166,12 @@
         if (m.badWords) flashBad(m.badWords);
         break;
       case 'toast': toast(m.msg); break;
+      case 'hint':
+        recall();
+        for (const p of m.placements) pending.set(p.r + ',' + p.c, { tileId: p.tileId, letter: p.letter });
+        afterPendingChange();
+        toast(`💡 Try ${m.words[0]} for ${m.total} points! (${m.left} hint${m.left === 1 ? '' : 's'} left)`);
+        break;
       case 'preview':
         ghostCells = new Set(m.cells.map((c) => c.r + ',' + c.c));
         renderBoard();
@@ -352,13 +359,13 @@
           <div class="pl-info"><div class="pl-name"></div><div class="pl-sub"></div></div><div class="pl-score"></div>`;
         ul.appendChild(li);
       }
-      li.className = 'pl' + (S.turnPid === p.id ? ' turn' : '') + (p.connected ? '' : ' off');
+      li.className = 'pl' + (S.turnPid === p.id ? ' turn' : '') + (p.connected && !p.surrendered ? '' : ' off');
       li.querySelector('.av').style.background = p.color + '33';
       li.querySelector('.av').style.boxShadow = `inset 0 0 0 2px ${p.color}`;
       li.querySelector('.emo').textContent = p.avatar;
       li.querySelector('.pl-name').innerHTML = `${esc(p.name)}${p.id === S.you ? ' <span class="badge">you</span>' : ''}${p.id === S.hostId ? ' <span class="badge host">host</span>' : ''}`;
       li.querySelector('.pl-sub').innerHTML = S.status === 'lobby' ? (p.connected ? 'ready' : 'away') :
-        `<span>${p.rackCount} shells</span>${p.streak > 1 ? `<span class="streak">≋×${p.streak}</span>` : ''}${(p.powers || []).length ? `<span class="pl-pw">${p.powers.map((k) => R.POWERS[k].icon).join('')}</span>` : ''}${S.mode === 'boss' && S.status !== 'lobby' ? `<span class="dmgs" title="Damage dealt to the boss">⚔${p.damage || 0}</span>` : ''}${p.riptide ? '<span class="riptide-on">🌊 ×2</span>' : ''}${p.bountyCount ? `<span class="bty" title="Secret bounties completed">🎯${p.bountyDone}/${p.bountyCount}</span>` : ''}`;
+        (p.surrendered ? '<span class="gave-up">🏳️ surrendered</span>' : '') + `<span>${p.rackCount} shells</span>${p.streak > 1 ? `<span class="streak">≋×${p.streak}</span>` : ''}${(p.powers || []).length ? `<span class="pl-pw">${p.powers.map((k) => R.POWERS[k].icon).join('')}</span>` : ''}${S.mode === 'boss' && S.status !== 'lobby' ? `<span class="dmgs" title="Damage dealt to the boss">⚔${p.damage || 0}</span>` : ''}${p.riptide ? '<span class="riptide-on">🌊 ×2</span>' : ''}${p.bountyCount ? `<span class="bty" title="Secret bounties completed">🎯${p.bountyDone}/${p.bountyCount}</span>` : ''}`;
       const sc = li.querySelector('.pl-score');
       if (sc.textContent !== String(p.score)) {
         const old = Number(sc.textContent);
@@ -389,7 +396,7 @@
     $('roomCode').textContent = S.code;
     $('tideLetter').textContent = S.tide || '–';
     $('bagCount').textContent = S.bagCount;
-    $('roundNum').textContent = S.round;
+    $('roundNum').textContent = S.status === 'lobby' ? S.round : `${Math.min(S.round, S.maxRounds)}/${S.maxRounds}`;
     const chip = $('eventChip');
     if (S.event && S.status === 'playing') { chip.classList.remove('hidden'); chip.textContent = `${S.event.icon} ${S.event.name}`; chip.title = S.event.desc; }
     else chip.classList.add('hidden');
@@ -478,6 +485,13 @@
     $('swapBtn').disabled = !mine || S.bagCount === 0;
     $('swapBtn').textContent = swapMode ? (swapSel.size ? `Swap ${swapSel.size}` : 'Cancel') : 'Swap';
     $('swapBtn').classList.toggle('active', swapMode);
+    const mine2 = me();
+    const hintsLeft = mine2 ? mine2.hints ?? 0 : 0;
+    $('hintCount').textContent = hintsLeft;
+    $('hintBtn').disabled = !mine || swapMode || hintsLeft <= 0;
+    $('hintBtn').title = hintsLeft ? `Show your best word (${hintsLeft} left)` : 'No hints left this game';
+    $('surrenderBtn').classList.toggle('hidden', !playing || !mine2 || mine2.surrendered);
+    $('restartBtn').classList.toggle('hidden', S.hostId !== S.you || S.status === 'lobby');
     $('shuffleBtn').disabled = !playing; $('recallBtn').disabled = !playing || pending.size === 0;
     document.querySelector('.rack-area').classList.toggle('hidden', S.status === 'lobby' || S.spectator);
     renderPowers();
@@ -709,6 +723,16 @@
     if (S.mode === 'boss' && S.result === 'defeat') { tone(220, 0.5, 'sawtooth', 0.06); tone(147, 0.8, 'sawtooth', 0.06, 0.3); }
     else { sfx.win(); confetti(220); setTimeout(() => confetti(160), 700); setTimeout(() => confetti(160), 1400); }
   }
+  let confirmAction = null;
+  function askConfirm(title, text, yes, fn) {
+    $('confirmTitle').textContent = title; $('confirmText').textContent = text; $('confirmYes').textContent = yes;
+    confirmAction = fn; $('confirmModal').classList.remove('hidden');
+  }
+  $('confirmYes').onclick = () => { $('confirmModal').classList.add('hidden'); if (confirmAction) confirmAction(); confirmAction = null; };
+  $('confirmNo').onclick = () => { $('confirmModal').classList.add('hidden'); confirmAction = null; };
+  $('hintBtn').onclick = () => { if (myTurn()) sendMsg({ type: 'hint' }); };
+  $('surrenderBtn').onclick = () => askConfirm('🏳️ Surrender?', S.mode === 'boss' ? 'The whole team loses the raid.' : S.players.filter((p) => !p.surrendered).length <= 2 ? 'Your rival wins the game right away.' : "You're out of this game — the others keep playing.", 'Surrender', () => sendMsg({ type: 'surrender' }));
+  $('restartBtn').onclick = () => askConfirm('🔄 Restart the game?', 'Everyone gets a fresh board and new shells. Scores reset.', 'Restart', () => { $('endModal').classList.add('hidden'); sendMsg({ type: 'restart' }); });
   $('rematchBtn').onclick = () => { sendMsg({ type: 'rematch' }); $('endModal').classList.add('hidden'); };
   $('closeEndBtn').onclick = () => $('endModal').classList.add('hidden');
 

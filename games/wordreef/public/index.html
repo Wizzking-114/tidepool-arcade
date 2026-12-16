@@ -44,6 +44,7 @@
           <li><b>Combos</b>: 2 words in one move = Double Catch +5, 3+ = Triple Catch +15, 3+ shells on bonus squares = Mega Reef +20. Longest word each round = 👑 Round Champion +10.</li>
           <li><b>Reef events</b> every 3rd round: 🦈 Shark Waters, 🪼 Jellyfish Bloom, 💎 Treasure Rush, 🌊 Tsunami, 🐢 Ancient Turtle. Chests come in Bronze, Silver, Gold and Legendary (golden shells!).</li>
           <li><b>🎯 Secret bounties</b>: you get 2 hidden goals. Their points are revealed — and added — at the very end.</li>
+          <li>💡 <b>Hints</b>: 3 per game — shows your best word on the board. A game lasts 10 rounds; highest score wins.</li>
           <li>You have 60 seconds a turn. Empty your rack when the sea runs dry to win the others' leftovers.</li>
         </ul>
       </details>
@@ -63,6 +64,8 @@
         <div class="stat tide" title="Tide letter: scores double this round"><span class="label">Tide</span><span id="tideLetter" class="tide-tile">-</span></div>
         <div class="stat" title="Shells left in the sea"><span class="label">Sea</span><span id="bagCount" class="num">0</span></div>
         <div class="stat round"><span class="label">Round</span><span id="roundNum" class="num">1</span></div>
+        <button id="restartBtn" class="btn tiny icon hidden" title="Restart the game">🔄</button>
+        <button id="surrenderBtn" class="btn tiny icon hidden" title="Surrender">🏳️</button>
         <button id="muteBtn" class="btn tiny icon" title="Sound on/off">🔊</button>
       </div>
     </header>
@@ -132,6 +135,7 @@
           </div>
           <div class="actions">
             <div id="powerBar" class="power-bar" title="Power-ups: open treasure chests to find them"></div>
+            <button id="hintBtn" class="btn hint" title="Show your best word">💡 <span id="hintCount">3</span></button>
             <button id="swapBtn" class="btn">Swap</button>
             <button id="passBtn" class="btn">Pass</button>
             <button id="playBtn" class="btn primary play">Play <span id="playScore"></span></button>
@@ -179,9 +183,19 @@
     </div>
   </div>
 
+  <div id="confirmModal" class="modal hidden">
+    <div class="glass modal-card">
+      <h3 id="confirmTitle">Are you sure?</h3>
+      <p id="confirmText" class="tp-sub"></p>
+      <button id="confirmYes" class="btn primary wide">Yes</button>
+      <button id="confirmNo" class="btn wide">Cancel</button>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
   <canvas id="confetti"></canvas>
 
+  <script src="/kit.js"></script>
   <script src="rules.js"></script>
   <script src="bosses.js"></script>
   <script src="client.js"></script>

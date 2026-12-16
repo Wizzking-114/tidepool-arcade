@@ -47,6 +47,8 @@
     legendary: { name: 'Legendary', color: '#c99bff' },
   };
   // ---------- Boss Raid (co-op) ----------
+  const MAX_ROUNDS = 10;           // versus games end after this many rounds
+  const HINTS = 3;                 // hints per player per game
   const BOSS_ROUNDS = 10;          // beat the boss within this many rounds
   const LENGTH_DAMAGE = 3;         // extra damage per letter beyond 4 in your longest word
   const BOSS_SHARK_DAMAGE = 15;    // Shark Bite used on the boss
@@ -263,7 +265,7 @@
     LETTERS, PREMIUMS, PREMIUM_INFO, TIDE_POOL,
     FULL_REEF_BONUS, DEEP_DIVE_LEN, DEEP_DIVE_BONUS, CURRENT_STEP, CURRENT_MAX,
     MAX_POWERS, MAX_CHESTS, POWERS, BUBBLE_SECONDS,
-    BOSS_ROUNDS, LENGTH_DAMAGE, BOSS_SHARK_DAMAGE, BOSSES, BOSS_ATTACKS, BOSS_POWER_DESC, bossMaxHp, lengthDamage,
+    MAX_ROUNDS, HINTS, BOSS_ROUNDS, LENGTH_DAMAGE, BOSS_SHARK_DAMAGE, BOSSES, BOSS_ATTACKS, BOSS_POWER_DESC, bossMaxHp, lengthDamage,
     DOUBLE_CATCH_BONUS, TRIPLE_CATCH_BONUS, MEGA_REEF_BONUS, SHARK_PENALTY, CHAMPION_BONUS, EVENT_EVERY, EVENTS, CHEST_TIERS,
     shuffle, makeBag, emptyBoard, analyzeMove, currentBonus,
   };

@@ -106,6 +106,15 @@ button, input { font-family: inherit; }
 .field { display: flex; flex-direction: column; gap: 8px; font-weight: 800; font-size: 13px; color: var(--muted); }
 .field input { background: rgba(0,0,0,.3); border: 1px solid var(--line); border-radius: 12px; color: var(--text); font-size: 17px; padding: 12px 14px; outline: none; }
 .field input:focus { border-color: var(--aqua); }
+.acc-box { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: rgba(94,240,224,.06); border: 1px solid rgba(94,240,224,.25); }
+.acc-head { font-size: 13px; color: var(--muted); font-weight: 700; } .acc-head b { color: var(--text); }
+.acc-btns { display: flex; gap: 8px; } .acc-btns .btn { flex: 1; padding: 11px 10px; }
+.acc-msg { min-height: 1em; font-size: 13px; font-weight: 800; color: #ff9f9f; }
+.acc-ok { margin: 0; text-align: center; color: #8ff0c0; font-weight: 800; }
+.or-line { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; margin: 4px 0; }
+.or-line::before, .or-line::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+#signedOut, #signedIn { display: flex; flex-direction: column; gap: 12px; } #signedIn.hidden, #signedOut.hidden { display: none; }
+.chip-acc { color: #8ff0c0; font-size: 12px; }
 .avatar-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
 .avatar-grid button { aspect-ratio: 1; padding: 0; min-width: 0; border-radius: 12px; border: 2px solid transparent; background: rgba(255,255,255,.06); font-size: 22px; cursor: pointer; transition: transform .12s, border-color .15s; }
 .avatar-grid button:hover { transform: scale(1.1); }
@@ -180,3 +189,59 @@ html { scroll-behavior: smooth; }
 
 /* phone: show the whole "ROOM CODE" hint */
 .join input::placeholder { letter-spacing: .12em; font-size: .85em; }
+
+/* tall profile/sign-in card scrolls on short screens */
+.modal-card { max-height: calc(100svh - 32px); overflow-y: auto; }
+
+/* ---------- Your Reef: level, shells, streak, daily tides, Reef Cup ---------- */
+.reef-sec { scroll-margin-top: 80px; }
+.reef-sec .sec-head { flex-wrap: wrap; }
+.reef-guest { color: var(--muted); font-size: 14px; font-weight: 700; }
+.linkish { background: none; border: 0; padding: 0; color: var(--aqua); font: inherit; font-weight: 800; cursor: pointer; text-decoration: underline; }
+.reef-grid { display: grid; grid-template-columns: 1.1fr 1.2fr 1fr; gap: 16px; }
+.reef-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
+.reef-card h3 { margin: 0; font-family: 'Fredoka'; font-weight: 600; font-size: 19px; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.small { font-size: 13px; } .muted { color: var(--muted); }
+.lv-top { display: flex; align-items: center; gap: 14px; }
+.lv-badge { flex: none; width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; font-family: 'Fredoka'; font-weight: 700; font-size: 26px; color: #2a1300;
+  background: linear-gradient(160deg, #fff1b8, var(--gold) 55%, #f0a23a); box-shadow: 0 6px 22px rgba(255,190,80,.35), inset 0 -3px 0 rgba(0,0,0,.15); }
+.lv-badge.pop { animation: lvpop .8s ease; }
+@keyframes lvpop { 30% { transform: scale(1.25) rotate(-6deg); } 60% { transform: scale(.95); } }
+.lv-info { min-width: 0; flex: 1; }
+.lv-title { font-family: 'Fredoka'; font-weight: 600; font-size: 20px; }
+.lv-next { color: var(--muted); font-size: 13px; font-weight: 700; }
+.shells { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgba(255,209,102,.12); border: 1px solid rgba(255,209,102,.35); font-size: 18px; }
+.shells b { font-family: 'Fredoka'; color: var(--gold); }
+.xpbar { height: 12px; border-radius: 999px; background: rgba(0,0,0,.35); margin: 14px 0; overflow: hidden; border: 1px solid var(--line); }
+.xpfill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--aqua), var(--pink)); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.streak-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.streak { display: inline-flex; align-items: baseline; gap: 6px; padding: 8px 14px; border-radius: 14px; background: rgba(255,122,107,.12); border: 1px solid rgba(255,122,107,.35); font-weight: 800; }
+.streak b { font-family: 'Fredoka'; font-size: 22px; color: #ff9b6b; }
+.streak.cold { filter: grayscale(.8); opacity: .75; }
+.streak .fl { font-size: 18px; }
+.streak-note { color: var(--muted); font-size: 13px; font-weight: 700; flex: 1; min-width: 140px; }
+.earn-note { margin-top: 12px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.missions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.mission { padding: 10px 12px; border-radius: 14px; background: rgba(0,0,0,.22); border: 1px solid var(--line); }
+.mission.done { border-color: rgba(94,240,224,.55); background: rgba(94,240,224,.08); }
+.m-top { display: flex; justify-content: space-between; gap: 10px; font-weight: 800; font-size: 14px; }
+.m-rew { color: var(--gold); white-space: nowrap; }
+.mission.done .m-rew { color: var(--aqua); }
+.m-bar { height: 7px; border-radius: 999px; background: rgba(255,255,255,.08); margin-top: 8px; overflow: hidden; }
+.m-bar i { display: block; height: 100%; background: linear-gradient(90deg, #3fa1f5, var(--aqua)); border-radius: inherit; transition: width .6s; }
+.m-go { margin-top: 6px; font-size: 12px; } .m-go a { color: var(--aqua); font-weight: 800; text-decoration: none; }
+.tides-bonus { margin-top: 12px; font-size: 13px; font-weight: 800; color: var(--muted); }
+.tides-bonus.got { color: var(--aqua); }
+.cup-sub { margin: -4px 0 10px; }
+.cup-list { display: flex; flex-direction: column; gap: 6px; }
+.cup-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 12px; background: rgba(0,0,0,.22); font-weight: 800; font-size: 14px; }
+.cup-row .md { width: 22px; text-align: center; } .cup-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cup-row .pt { color: var(--gold); }
+.cup-row.me { outline: 1px solid var(--aqua); }
+.cup-empty { color: var(--muted); font-size: 13px; font-weight: 700; padding: 6px 0; }
+.cup-last { margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.cup-last b { color: var(--text); }
+.my-trophies { margin-top: 8px; font-size: 13px; font-weight: 800; }
+.lvl-chip { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 800; vertical-align: middle; background: rgba(255,209,102,.16); color: var(--gold); border: 1px solid rgba(255,209,102,.3); }
+@media (max-width: 1000px) { .reef-grid { grid-template-columns: 1fr 1fr; } .cup-card { grid-column: 1 / -1; } }
+@media (max-width: 680px) { .reef-grid { grid-template-columns: 1fr; } .reef-card { padding: 14px; } }
