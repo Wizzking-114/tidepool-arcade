@@ -2,13 +2,9 @@
 // Every finished match feeds in through record(). Same storage as the leaderboard: Upstash when configured,
 // otherwise data/progress.json.
 'use strict';
-const fs = require('fs');
-const path = require('path');
+const { makeStore, storage } = require('./store');
 
-const KEY = 'tidepool:progress:v1';
-const FILE = path.join(__dirname, '..', 'data', 'progress.json');
-const UP_URL = process.env.UPSTASH_REDIS_REST_URL, UP_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
-const storage = UP_URL && UP_TOKEN ? 'upstash' : 'file';
+const store = makeStore({ label: 'Progress', key: 'tidepool:progress:v1', filename: 'progress.json' });
 
 // ---------- tuning ----------
 const TZ_OFFSET_H = 8; // the "day" flips at midnight Brunei time (UTC+8)
@@ -67,26 +63,17 @@ function missionsFor(day) {
 // ---------- storage ----------
 let data = { players: {}, cups: {} }; // cups: week -> true once that week's trophies were handed out
 let dirty = false, loaded = false;
-(async function load() {
-  try {
-    if (storage === 'upstash') {
-      const r = await fetch(`${UP_URL}/get/${encodeURIComponent(KEY)}`, { headers: { Authorization: `Bearer ${UP_TOKEN}` } });
-      const j = await r.json();
-      if (j.result) data = JSON.parse(j.result);
-    } else if (fs.existsSync(FILE)) data = JSON.parse(fs.readFileSync(FILE, 'utf8'));
-  } catch (e) { console.warn('Progress load failed:', e.message); }
+const ready = (async function load() {
+  data = (await store.load()) || data;
   data.players = data.players || {}; data.cups = data.cups || {};
   loaded = true;
   console.log(`Progress: ${Object.keys(data.players).length} players loaded (storage: ${storage})`);
 })();
 async function save() {
-  if (!dirty) return;
+  if (!loaded || !dirty) return store.idle();
   dirty = false;
   const body = JSON.stringify(data);
-  try {
-    if (storage === 'upstash') await fetch(`${UP_URL}/set/${encodeURIComponent(KEY)}`, { method: 'POST', headers: { Authorization: `Bearer ${UP_TOKEN}` }, body });
-    else { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE + '.tmp', body); fs.renameSync(FILE + '.tmp', FILE); }
-  } catch (e) { dirty = true; console.warn('Progress save failed:', e.message); }
+  try { await store.write(body); } catch (e) { dirty = true; console.warn('Progress save failed:', e.message); }
 }
 setInterval(save, 5000).unref();
 
@@ -223,4 +210,4 @@ const latestNewsId = () => newsId;
 function levels(uids) { const out = {}; for (const u of uids) { const p = data.players[u]; if (p) out[u] = levelOf(p.xp).level; } return out; }
 function onChange(fn) { listeners.add(fn); }
 
-module.exports = { init, record, view, cup, newsFor, latestNewsId, levels, levelOf, onChange, flush: save, storage, dayKey };
+module.exports = { ready, init, record, view, cup, newsFor, latestNewsId, levels, levelOf, onChange, flush: save, storage, dayKey };

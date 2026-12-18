@@ -2,14 +2,10 @@
 // Passwords are hashed with scrypt; logins get a random session token. Same storage as the leaderboard:
 // Upstash when configured, otherwise data/accounts.json.
 'use strict';
-const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
+const { makeStore, storage } = require('./store');
 
-const KEY = 'tidepool:accounts:v1';
-const FILE = path.join(__dirname, '..', 'data', 'accounts.json');
-const UP_URL = process.env.UPSTASH_REDIS_REST_URL, UP_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
-const storage = UP_URL && UP_TOKEN ? 'upstash' : 'file';
+const store = makeStore({ label: 'Accounts', key: 'tidepool:accounts:v1', filename: 'accounts.json' });
 const SESSION_DAYS = 180;
 
 let data = { users: {}, sessions: {} }; // users: lowercased name -> {uid, name, avatar, salt, hash, created}; sessions: token -> {uid, exp}
@@ -17,29 +13,20 @@ let dirty = false, loaded = false;
 const byUid = new Map();
 const reindex = () => { byUid.clear(); for (const [k, u] of Object.entries(data.users)) byUid.set(u.uid, k); };
 
-(async function load() {
-  try {
-    if (storage === 'upstash') {
-      const r = await fetch(`${UP_URL}/get/${encodeURIComponent(KEY)}`, { headers: { Authorization: `Bearer ${UP_TOKEN}` } });
-      const j = await r.json();
-      if (j.result) data = JSON.parse(j.result);
-    } else if (fs.existsSync(FILE)) data = JSON.parse(fs.readFileSync(FILE, 'utf8'));
-  } catch (e) { console.warn('Accounts load failed:', e.message); }
+const ready = (async function load() {
+  data = (await store.load()) || data;
   data.users = data.users || {}; data.sessions = data.sessions || {};
   reindex(); loaded = true;
   console.log(`Accounts: ${Object.keys(data.users).length} loaded (storage: ${storage})`);
 })();
 
 async function save() {
-  if (!dirty) return;
+  if (!loaded || !dirty) return store.idle();
   dirty = false;
   const now = Date.now();
   for (const [t, s] of Object.entries(data.sessions)) if (s.exp < now) delete data.sessions[t];
   const body = JSON.stringify(data);
-  try {
-    if (storage === 'upstash') await fetch(`${UP_URL}/set/${encodeURIComponent(KEY)}`, { method: 'POST', headers: { Authorization: `Bearer ${UP_TOKEN}` }, body });
-    else { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE + '.tmp', body); fs.renameSync(FILE + '.tmp', FILE); }
-  } catch (e) { dirty = true; console.warn('Accounts save failed:', e.message); }
+  try { await store.write(body); } catch (e) { dirty = true; console.warn('Accounts save failed:', e.message); }
 }
 setInterval(save, 3000).unref();
 
@@ -116,4 +103,4 @@ function identify(msg, fallback) {
   return { uid: u && !u.startsWith('acc') ? u : fallback, name: null, avatar: null, account: false };
 }
 
-module.exports = { register, login, verify, logout, setAvatar, identify, storage, flush: save };
+module.exports = { ready, isLoaded: () => loaded, register, login, verify, logout, setAvatar, identify, storage, flush: save };

@@ -84,6 +84,7 @@ function readJSON(req) {
 const bearer = (req) => (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
 const clientIp = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
 async function accountApi(req, res, action) {
+  if (!accounts.isLoaded()) return sendJSON(res, { error: 'Server is still starting — try again in a moment.' }, 503);
   if (action === 'me' && req.method === 'GET') { const a = accounts.verify(bearer(req)); return a ? sendJSON(res, { account: a }) : sendJSON(res, { error: 'Not signed in' }, 401); }
   if (req.method !== 'POST') return sendJSON(res, { error: 'Use POST' }, 405);
   const body = await readJSON(req);
@@ -172,12 +173,15 @@ server.on('upgrade', (req, socket, head) => {
   g.wss.handleUpgrade(req, socket, head, (ws) => g.wss.emit('connection', ws, req));
 });
 
-server.listen(PORT, () => {
+// Wait for saved data before opening, but never longer than 8 s: if the database is down, people can still play
+// (scores and sign-in come back once it answers).
+const dataReady = Promise.all([stats.ready, accounts.ready, progress.ready]);
+Promise.race([dataReady, new Promise((r) => setTimeout(r, 8000))]).then(() => server.listen(PORT, () => {
   const ips = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
   console.log(`Tidepool Arcade running at http://localhost:${PORT}`);
   for (const ip of ips) console.log(`  On your network: http://${ip}:${PORT}`);
   console.log(`Games: ${Object.keys(games).join(', ')}`);
-});
+}));
 
 // save the leaderboard before Render restarts or redeploys the server
-for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, async () => { try { await stats.flush(); await accounts.flush(); await progress.flush(); } catch {} process.exit(0); });
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, async () => { await Promise.allSettled([stats.flush(), accounts.flush(), progress.flush()]); process.exit(0); });

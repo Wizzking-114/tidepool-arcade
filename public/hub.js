@@ -59,7 +59,16 @@
     const g = store.get('arcade.guestuid'); if (g) store.set('arcade.uid', g); else try { localStorage.removeItem('arcade.uid'); } catch {}
     name = ''; store.set('arcade.name', ''); renderChip(); paintAccount(); lastRanks = {}; loadBoard();
   };
-  if (token()) api('me').then((out) => { if (out.account) useAccount(out.account); else { try { localStorage.removeItem('arcade.token'); } catch {} const g = store.get('arcade.guestuid'); if (g) store.set('arcade.uid', g); } });
+  // Only forget the sign-in when the server says it's no longer valid, not when it's still waking up.
+  async function restoreSession(tries = 5) {
+    if (!token()) return;
+    const tok = token(), out = await api('me').catch(() => ({ error: 'offline' }));
+    if (token() !== tok) return; // signed in or out meanwhile
+    if (out.account) useAccount(out.account);
+    else if (out.error === 'Not signed in') { try { localStorage.removeItem('arcade.token'); } catch {} const g = store.get('arcade.guestuid'); if (g) store.set('arcade.uid', g); }
+    else if (tries > 1) setTimeout(() => restoreSession(tries - 1), 3000);
+  }
+  restoreSession();
   function openProfile(then) {
     paintAccount();
     $('nameInput').value = account ? '' : name;

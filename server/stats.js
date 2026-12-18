@@ -1,16 +1,11 @@
 // Arcade leaderboard: games report finished matches here; points are kept all-time and per week.
-// Storage: Upstash Redis (REST) when UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN are set — survives restarts.
-// Otherwise a local JSON file (fine on your PC; on Render's free plan it resets when the server sleeps).
+// Storage: see store.js (Upstash when configured, otherwise data/stats.json).
 'use strict';
-const fs = require('fs');
-const path = require('path');
+const { makeStore, storage } = require('./store');
 
 const PLACE_POINTS = { 1: 10, 2: 5, 3: 3 };
 const PLAY_POINTS = 1;
-const KEY = 'tidepool:stats:v1';
-const FILE = path.join(__dirname, '..', 'data', 'stats.json');
-const UP_URL = process.env.UPSTASH_REDIS_REST_URL, UP_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
-const storage = UP_URL && UP_TOKEN ? 'upstash' : 'file';
+const store = makeStore({ label: 'Leaderboard', key: 'tidepool:stats:v1', filename: 'stats.json' });
 
 let data = { all: {}, weeks: {}, recent: [] };
 let dirty = false, loaded = false;
@@ -25,35 +20,22 @@ function weekKey(d = new Date()) {
 }
 
 async function load() {
-  try {
-    if (storage === 'upstash') {
-      const r = await fetch(`${UP_URL}/get/${encodeURIComponent(KEY)}`, { headers: { Authorization: `Bearer ${UP_TOKEN}` } });
-      const j = await r.json();
-      if (j.result) data = JSON.parse(j.result);
-    } else if (fs.existsSync(FILE)) data = JSON.parse(fs.readFileSync(FILE, 'utf8'));
-  } catch (e) { console.warn('Leaderboard load failed:', e.message); }
+  data = (await store.load()) || data;
   data.all = data.all || {}; data.weeks = data.weeks || {}; data.recent = data.recent || [];
   loaded = true;
   console.log(`Leaderboard: ${Object.keys(data.all).length} players loaded (storage: ${storage})`);
 }
 async function save() {
-  if (!dirty) return;
+  if (!loaded || !dirty) return store.idle();
   dirty = false;
   // keep the last 12 weeks
   const keys = Object.keys(data.weeks).sort();
   for (const k of keys.slice(0, Math.max(0, keys.length - 12))) delete data.weeks[k];
   const body = JSON.stringify(data);
-  try {
-    if (storage === 'upstash') {
-      await fetch(`${UP_URL}/set/${encodeURIComponent(KEY)}`, { method: 'POST', headers: { Authorization: `Bearer ${UP_TOKEN}` }, body });
-    } else {
-      fs.mkdirSync(path.dirname(FILE), { recursive: true });
-      fs.writeFileSync(FILE + '.tmp', body); fs.renameSync(FILE + '.tmp', FILE);
-    }
-  } catch (e) { dirty = true; console.warn('Leaderboard save failed:', e.message); }
+  try { await store.write(body); } catch (e) { dirty = true; console.warn('Leaderboard save failed:', e.message); }
 }
 setInterval(save, 5000).unref();
-load();
+const ready = load();
 
 function bump(table, p, game, pts, won) {
   const e = table[p.uid] || (table[p.uid] = { name: p.name, avatar: p.avatar, points: 0, wins: 0, played: 0, games: {} });
@@ -68,7 +50,7 @@ function bump(table, p, game, pts, won) {
 // Only games with 2+ real people count, so nobody can farm points against bots.
 function report(game, results, label) {
   const humans = (results || []).filter((p) => p && !p.bot && p.uid);
-  if (humans.length < 2) return null;
+  if (!loaded || humans.length < 2) return null;
   const week = weekKey();
   data.weeks[week] = data.weeks[week] || {};
   const awarded = [];
@@ -115,4 +97,4 @@ function rankOf(uid, opts) {
   return all.rows.find((r) => r.uid === uid) || null;
 }
 
-module.exports = { weekTop, isLoaded: () => loaded, report, board, rankOf, onChange, weekKey, flush: save, storage, PLACE_POINTS };
+module.exports = { ready, weekTop, isLoaded: () => loaded, report, board, rankOf, onChange, weekKey, flush: save, storage, PLACE_POINTS };
