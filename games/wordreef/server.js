@@ -1,22 +1,12 @@
 // Wordreef — game module for the arcade hub: rooms, turns, word checking and scoring.
 'use strict';
 const cleanUid = (u, fallback) => (typeof u === 'string' && /^[a-z0-9]{6,40}$/i.test(u) ? u : fallback);
-const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
 const Rules = require('./shared/rules');
-const { findBestMove, getIndex } = require('./hint');
+const { findBestMove } = require('./hint');
+const dictionary = require('./dictionary');
 
 let hub = null; // set by init(): { newCode(), register(code, game, getInfo), unregister(code), avatars }
-
-// ---------- dictionary ----------
-const DICT = new Set();
-for (const w of fs.readFileSync(require('word-list'), 'utf8').split('\n')) {
-  const t = w.trim().toUpperCase();
-  if (t.length >= 2 && t.length <= Rules.SIZE && /^[A-Z]+$/.test(t)) DICT.add(t);
-}
-console.log(`Dictionary: ${DICT.size} words`);
-setImmediate(() => getIndex(DICT)); // warm the hint index
 
 // ---------- rooms ----------
 const rooms = new Map();
@@ -508,7 +498,7 @@ function moveOpts(room, player) {
 
 function handleHint(room, player, ws) {
   if ((player.hints ?? 0) <= 0) return send(ws, { type: 'error', msg: 'No hints left this game.' });
-  const mv = findBestMove(room.board, player.rack, moveOpts(room, player), DICT);
+  const mv = findBestMove(room.board, player.rack, moveOpts(room, player), dictionary.get());
   if (!mv) return send(ws, { type: 'toast', msg: '🤔 No word fits — try swapping shells. (Hint not used.)' });
   player.hints--;
   addLog(room, { kind: 'info', pid: player.id, text: `💡 ${player.name} used a hint.` });
@@ -539,7 +529,8 @@ function handlePlay(room, player, msg, ws) {
   }
   const res = Rules.analyzeMove(room.board, placements, moveOpts(room, player));
   if (res.error) return send(ws, { type: 'error', msg: res.error });
-  const bad = res.words.filter((w) => !DICT.has(w.word)).map((w) => w.word);
+  const dict = dictionary.get();
+  const bad = res.words.filter((w) => !dict.has(w.word)).map((w) => w.word);
   if (bad.length) return send(ws, { type: 'error', msg: `Not in the word list: ${bad.join(', ')}`, badWords: bad });
 
   for (const p of placements) room.board[p.r][p.c] = { letter: p.letter, value: p.value, blank: p.blank, by: player.id };
@@ -608,6 +599,7 @@ function handlePass(room, player) {
 
 // ---------- sockets ----------
 function handleConnection(ws) {
+  dictionary.preload(); // someone is here to play: don't wait for the startup delay
   ws.room = null; ws.pid = null;
   ws.on('message', (raw) => {
     let msg;
@@ -838,6 +830,6 @@ setInterval(() => {
 
 module.exports = {
   id: 'wordreef',
-  init(h) { hub = h; },
+  init(h) { hub = h; dictionary.preload(20000); }, // give the server time to open and serve its first visitors
   handleConnection,
 };

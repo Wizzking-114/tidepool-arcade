@@ -3,10 +3,11 @@
 const Rules = require('./shared/rules');
 
 const indexes = new WeakMap(); // dict -> { byLen, byPos }
-function getIndex(dict) {
-  let ix = indexes.get(dict);
-  if (ix) return ix;
+// Builds the index in small steps so a busy server can pause between them.
+function* buildIndex(dict) {
+  if (indexes.has(dict)) return;
   const byLen = [], byPos = new Map();
+  let n = 0;
   for (const w of dict) {
     const L = w.length;
     (byLen[L] = byLen[L] || []).push(w);
@@ -14,10 +15,13 @@ function getIndex(dict) {
       const k = L * 1000 + i * 32 + (w.charCodeAt(i) - 65);
       let a = byPos.get(k); if (!a) byPos.set(k, (a = [])); a.push(w);
     }
+    if (++n % 200 === 0) yield;
   }
-  ix = { byLen, byPos };
-  indexes.set(dict, ix);
-  return ix;
+  indexes.set(dict, { byLen, byPos });
+}
+function getIndex(dict) {
+  if (!indexes.has(dict)) for (const _ of buildIndex(dict));
+  return indexes.get(dict);
 }
 
 function findBestMove(board, rack, opts, dict) {
@@ -124,4 +128,4 @@ function findBestMove(board, rack, opts, dict) {
   return best;
 }
 
-module.exports = { findBestMove, getIndex };
+module.exports = { findBestMove, getIndex, buildIndex };
