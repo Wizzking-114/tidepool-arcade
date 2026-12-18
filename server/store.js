@@ -14,9 +14,13 @@ const storage = UP_URL && UP_TOKEN ? 'upstash' : 'file';
 const DATA_DIR = process.env.ARCADE_DATA_DIR || path.join(__dirname, '..', 'data');
 const TIMEOUT_MS = 5000, RETRY_MAX_MS = 15000;
 
+const hideSecrets = (m) => [UP_URL, UP_TOKEN].filter(Boolean).reduce((t, v) => t.split(v).join('<hidden>'), String(m));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Error messages must never include the URL or token: they end up in the server log.
+const urlLooksRight = /^https?:\/\/[^\s/]+$/.test(UP_URL);
 async function redis(command, key, body) {
+  if (!urlLooksRight) throw new Error('UPSTASH_REDIS_REST_URL is not a web address (it should start with https://). Was the token pasted there?');
   const r = await fetch(`${UP_URL}/${command}/${encodeURIComponent(key)}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: { Authorization: `Bearer ${UP_TOKEN}` },
@@ -51,7 +55,7 @@ function makeStore({ label, key, filename }) {
   async function load() {
     for (let wait = 500; ; wait = Math.min(wait * 2, RETRY_MAX_MS)) {
       try { const doc = await read(); loaded = true; return doc; } catch (e) {
-        console.warn(`${label} load failed, retrying (nothing will be saved until it works):`, e.message);
+        console.warn(`${label} load failed, retrying (nothing will be saved until it works):`, hideSecrets(e.message));
         await sleep(wait);
       }
     }
